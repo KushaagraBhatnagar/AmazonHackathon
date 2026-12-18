@@ -1,0 +1,20 @@
+ACCEPTS previous_day1: temperature_2m(non-null 24/24), relative_humidity_2m(non-null 24/24), visibility(non-null 0/24), boundary_layer_height(non-null 0/24), soil_moisture_0_to_1cm(non-null 0/24), wind_speed_10m(non-null 24/24), cloud_cover_low(non-null 0/24)
+REJECTED: dew_point_2m(HTTP 429), wind_speed_80m(HTTP 429), shortwave_radiation(HTTP 429), surface_pressure(HTTP 429), cape(HTTP 429), temperature_925hPa(HTTP 429), temperature_850hPa(HTTP 429), relative_humidity_925hPa(HTTP 429)
+best_match Delhi_VIDP 2025-12-16 HTTP 429 b'{"reason":"Daily API request limit exceeded. Please try again tomorrow.","error":true}'
+best_match Delhi_VIDP 2025-12-30 HTTP 429 b'{"error":true,"reason":"Daily API request limit exceeded. Please try again tomorrow."}'
+best_match Delhi_VIDP 2026-01-04 HTTP 429 b'{"error":true,"reason":"Daily API request limit exceeded. Please try again tomorrow."}'
+best_match    Mathura_km127_approx  2025-12-16 00-10IST  RHmax=(74, 94) T-Td min=1.0 vis=None BLH=None wind10=(6.7, 9.6) lowcloud=None
+best_match    Mathura_km127_approx  2025-12-30 00-10IST  RHmax=(90, 100) T-Td min=0.1 vis=None BLH=None wind10=(3.1, 6.3) lowcloud=None
+best_match    Mathura_km127_approx  2026-01-04 00-10IST  RHmax=(80, 100) T-Td min=0.0 vis=None BLH=None wind10=(3.7, 6.4) lowcloud=None
+ecmwf_ifs025  Delhi_VIDP            2025-12-16 00-10IST  RHmax=(73, 93) T-Td min=1.1 vis=None BLH=None wind10=(6.8, 10.8) lowcloud=None
+ecmwf_ifs025  Delhi_VIDP            2025-12-30 00-10IST  RHmax=(82, 100) T-Td min=0.0 vis=None BLH=None wind10=(2.0, 4.5) lowcloud=None
+ecmwf_ifs025  Delhi_VIDP            2026-01-04 00-10IST  RHmax=(77, 100) T-Td min=0.0 vis=None BLH=None wind10=(1.1, 6.4) lowcloud=None
+ecmwf_ifs025  Mathura_km127_approx  2025-12-16 00-10IST  RHmax=(73, 93) T-Td min=1.1 vis=None BLH=None wind10=(7.0, 9.7) lowcloud=None
+ecmwf_ifs025  Mathura_km127_approx  2025-12-30 00-10IST  RHmax=(90, 100) T-Td min=0.0 vis=None BLH=None wind10=(2.3, 6.3) lowcloud=None
+ecmwf_ifs025  Mathura_km127_approx  2026-01-04 00-10IST  RHmax=(77, 99) T-Td min=0.1 vis=None BLH=None wind10=(3.1, 6.4) lowcloud=None
+gfs_seamless  Delhi_VIDP            2025-12-16 00-10IST  RHmax=(20, 27) T-Td min=19.0 vis=None BLH=None wind10=(9.0, 13.5) lowcloud=None
+gfs_seamless  Delhi_VIDP            2025-12-30 00-10IST  RHmax=(20, 28) T-Td min=18.2 vis=None BLH=None wind10=(6.0, 8.1) lowcloud=None
+gfs_seamless  Delhi_VIDP            2026-01-04 00-10IST  RHmax=(39, 51) T-Td min=9.8 vis=None BLH=None wind10=(5.6, 7.7) lowcloud=None
+gfs_seamless  Mathura_km127_approx  2025-12-16 00-10IST  RHmax=(24, 36) T-Td min=14.7 vis=None BLH=None wind10=(9.0, 11.8) lowcloud=None
+gfs_seamless  Mathura_km127_approx  2025-12-30 00-10IST  RHmax=(32, 44) T-Td min=11.8 vis=None BLH=None wind10=(5.6, 8.0) lowcloud=None
+gfs_seamless Mathura_km127_approx 2026-01-04 HTTP 429 b'{"reason":"Daily API request limit exceeded. Please try again tomorrow.","error":true}'
