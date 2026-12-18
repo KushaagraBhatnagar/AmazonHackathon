@@ -1,0 +1,4 @@
+# raw downloads are large (IEM ~90 MB, Open-Meteo ~9 MB); re-create with fetch_iem.py / fetch_openmeteo.py
+data/iem/
+data/openmeteo/
+__pycache__/

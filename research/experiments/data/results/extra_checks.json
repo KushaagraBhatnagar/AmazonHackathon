@@ -1,0 +1,47 @@
+{
+ "replay": [
+  {
+   "night": "2025-12-16",
+   "dense": 0,
+   "min_vis": 595.457,
+   "B0 baseline: best_match raw night means (5 vars), LR": 0.027,
+   "+1c evening obs + persistence": 0.066,
+   "R compact: bm T,Td,RH,CC + o18 dpd,wind,trend,vis + last-night logvis": 0.104,
+   "C1 bm raw+derived + obs + pers": 0.062,
+   "3a ECMWF raw": 0.15
+  },
+  {
+   "night": "2025-12-30",
+   "dense": 1,
+   "min_vis": 48.28,
+   "B0 baseline: best_match raw night means (5 vars), LR": 0.762,
+   "+1c evening obs + persistence": 0.802,
+   "R compact: bm T,Td,RH,CC + o18 dpd,wind,trend,vis + last-night logvis": 0.843,
+   "C1 bm raw+derived + obs + pers": 0.779,
+   "3a ECMWF raw": 0.798
+  },
+  {
+   "night": "2026-01-04",
+   "dense": 0,
+   "min_vis": 1303.569,
+   "B0 baseline: best_match raw night means (5 vars), LR": 0.674,
+   "+1c evening obs + persistence": 0.446,
+   "R compact: bm T,Td,RH,CC + o18 dpd,wind,trend,vis + last-night logvis": 0.476,
+   "C1 bm raw+derived + obs + pers": 0.508,
+   "3a ECMWF raw": 0.745
+  }
+ ],
+ "agra_vs_delhi": {
+  "nights": 91,
+  "crosstab": {
+   "0": {
+    "0": 56,
+    "1": 6
+   },
+   "1": {
+    "0": 17,
+    "1": 12
+   }
+  }
+ }
+}
