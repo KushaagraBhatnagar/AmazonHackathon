@@ -1,0 +1,71 @@
+{
+ "model": "logistic_regression",
+ "variant": "18:00 R compact (round-1 reference)",
+ "issue_time_ist": "18:00 on D-1",
+ "target": "any METAR vis <= 200 m, 00:00-10:00 IST on D",
+ "trained_on": "winters 2024-25 + 2025-26 (15 Nov-15 Feb), VIDP VILK VIAR VIJP VEPT VEBN",
+ "n_train": 995,
+ "n_fog": 201,
+ "features": [
+  "prev_bm_T",
+  "prev_bm_Td",
+  "prev_bm_RH",
+  "prev_bm_CC",
+  "o18_dpd",
+  "o18_wind",
+  "o_dpd_trend3h",
+  "o18_vis_km",
+  "prev_logvis"
+ ],
+ "impute_median": [
+  12.18,
+  9.55,
+  86.0,
+  8.7,
+  8.0,
+  3.0,
+  -5.0,
+  2.80026,
+  2.95484
+ ],
+ "mean": [
+  12.14854,
+  9.34034,
+  84.09789,
+  26.75608,
+  8.33467,
+  3.14505,
+  -5.10452,
+  2.78302,
+  2.77234
+ ],
+ "scale": [
+  2.97342,
+  3.04519,
+  11.1634,
+  33.02289,
+  5.01791,
+  2.80028,
+  2.88909,
+  1.17821,
+  0.57319
+ ],
+ "coef_standardised": [
+  -0.77894,
+  0.34327,
+  1.85905,
+  -0.10365,
+  -0.70999,
+  -0.12181,
+  -0.15612,
+  -0.1543,
+  -0.44565
+ ],
+ "intercept": -2.98193,
+ "thresholds": {
+  "watch": 0.28,
+  "likely": 0.6,
+  "csi_optimal_oof": 0.38
+ },
+ "how_to_score": "x=(value or impute_median); z=(x-mean)/scale; p=1/(1+exp(-(intercept+sum(coef*z))))"
+}

@@ -2,3 +2,7 @@
 data/iem/
 data/openmeteo/
 __pycache__/
+# round 2 raw downloads (re-create with round2/fetch_extra.py and fetch_iem.py; ISD files via the S3 URLs in round2/README.md)
+data/openmeteo_aq/
+data/isd/
+data/iem_meta/
