@@ -63,6 +63,8 @@ def _draft(stretch: config.Stretch, level: str) -> dict[str, Any] | None:
 def score_stretch(run: str, night: dt.date, mdl: dict[str, Any], obs: list[dict[str, Any]],
                   forecast: dict[str, Any] | None, stretch: config.Stretch, earlier: list[str],
                   prev_level: str | None, now: dt.datetime) -> dict[str, Any]:
+    """Score one stretch. Without a forecast the model falls back to typical values for the forecast inputs;
+    the result then carries ``forecast_missing`` so the screen and the alarm make that visible."""
     station, feats = _features_for(run, night, obs, forecast, stretch)
     scored = model.score(mdl, feats)
     level = model.level_for(scored["p"], earlier, mdl.get("thresholds"))
@@ -75,6 +77,7 @@ def score_stretch(run: str, night: dt.date, mdl: dict[str, Any], obs: list[dict[
                                      config.flag("onset_tag_enabled")),
         "obs_missing": age is None or age > config.REPORT_MISSING_MIN,
         "obs_age_min": round(age) if age is not None else None,
+        "forecast_missing": not forecast,
         "station": station, "extrapolated": station in config.EXTRAPOLATED_STATIONS,
         "top_reasons": scored["top_reasons"], "imputed": scored["imputed"],
         "model_version": scored["model_version"],
@@ -136,16 +139,20 @@ def _notify(run: str, night: dt.date, changes: list[tuple[str, str, str]],
 
 
 def _metrics(run: str, feed: dict[str, Any], results: list[dict[str, Any]]) -> None:
-    age = feed.get("latest_obs_age_min")
     dims = [{"Name": "Run", "Value": run}]
     data = [
         {"MetricName": "RunSuccess", "Dimensions": dims, "Value": 1, "Unit": "Count"},
-        {"MetricName": "FeedAgeMinutes", "Value": float(age if age is not None else 999), "Unit": "None"},
+        {"MetricName": "FeedStale", "Value": 1.0 if feed.get("stale") else 0.0, "Unit": "Count"},
         {"MetricName": "ReportMissing", "Dimensions": dims, "Unit": "Count",
          "Value": sum(1 for r in results if r["obs_missing"])},
         {"MetricName": "LikelyStretches", "Dimensions": dims, "Unit": "Count",
          "Value": sum(1 for r in results if r["level"] == "LIKELY")},
+        {"MetricName": "ForecastMissing", "Unit": "Count",
+         "Value": 1.0 if any(r.get("forecast_missing") for r in results) else 0.0},
     ]
+    for station, age in (feed.get("stations") or {}).items():
+        data.append({"MetricName": "FeedAgeMinutes", "Dimensions": [{"Name": "Station", "Value": station}],
+                     "Value": float(age if age is not None else 999), "Unit": "None"})
     aws.client("cloudwatch").put_metric_data(Namespace=METRIC_NAMESPACE, MetricData=data)
 
 
@@ -171,13 +178,13 @@ def execute_run(run: str, night: dt.date, now: dt.datetime, retry: bool = False)
     results = [score_stretch(run, night, mdl, obs, (forecast or {}).get(s.id), s, earlier.get(s.id, []),
                              prev.get(s.id), now) for s in config.STRETCHES]
 
-    used_ages = [r["obs_age_min"] for r in results]
     summary = {
         "run": run, "night": night.isoformat(), "issued_at": iso_utc(issue_time(run, night)),
         "generated_at": iso_utc(now), "retry": retry, "feed_status": feed,
         "forecast_source": forecast_source, "model_version": mdl.get("version", ""),
         "midnight_report_missing": run == "0000" and any(
-            a is None or a > config.MIDNIGHT_REPORT_MAX_AGE_MIN for a in used_ages),
+            r["obs_age_min"] is None or r["obs_age_min"] > config.midnight_report_max_age_min(r["station"])
+            for r in results),
         "levels": {r["stretch_id"]: r["level"] for r in results},
     }
     summary["archive_key"] = _archive(night, run, now, {"summary": summary, "observations": obs,

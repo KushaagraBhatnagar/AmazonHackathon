@@ -64,7 +64,7 @@ def test_evening_run_happy_path(env):
     msgs = sns_messages(env)
     assert len(msgs) == 1 and "18:00 run" in msgs[0] and "Mathura" in msgs[0]
     metrics = boto3.client("cloudwatch").list_metrics(Namespace="KohraDesk")["Metrics"]
-    assert {m["MetricName"] for m in metrics} >= {"RunSuccess", "FeedAgeMinutes", "ReportMissing"}
+    assert {m["MetricName"] for m in metrics} >= {"RunSuccess", "FeedStale", "FeedAgeMinutes", "ReportMissing"}
 
     # the public plan shows the run
     resp = api.handler(api_event("GET /api/plan", query={"night": NIGHT}))
@@ -138,3 +138,24 @@ def test_level_changes_logic():
     announced = {"NJ": "WATCH", "MT": "LIKELY"}
     assert run_forecast.level_changes(results, announced) == [("GN", "CLEAR", "WATCH"),
                                                               ("NJ", "WATCH", "DEESCALATED")]
+
+
+def test_missing_forecast_is_flagged_not_hidden(env):
+    """Open-Meteo down and no cached forecast: the run still scores, but every stretch says so."""
+    web = env["install"](T1800, Web(awc_payload(FEED_START, T1800, foggy=True)))
+    real_call = web.__call__
+
+    def no_forecast(url):
+        if "open-meteo" in url:
+            raise OSError("HTTP Error 429: Too Many Requests")
+        return real_call(url)
+    for mod in (metar, openmeteo):
+        setattr(mod, "http_get", no_forecast)
+    out = run_forecast.handler({"run": "1800", "night": NIGHT})
+    assert out["forecast_source"] == "none"
+    _, results = env["store"].night_runs(dt.date(2026, 12, 20))
+    assert results and all(r["forecast_missing"] is True for r in results)
+    plan = json.loads(api.handler(api_event("GET /api/plan", query={"night": NIGHT}))["body"])
+    assert all(s["latest"]["forecast_missing"] is True for s in plan["stretches"])
+    metrics = boto3.client("cloudwatch").list_metrics(Namespace="KohraDesk")["Metrics"]
+    assert "ForecastMissing" in {m["MetricName"] for m in metrics}

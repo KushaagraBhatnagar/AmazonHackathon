@@ -7,7 +7,7 @@ from typing import Any
 from . import config
 
 LATEST_KEYS = ("run", "issued_at", "p", "level", "prev_level", "onset_tag", "obs_missing", "obs_age_min",
-               "top_reasons", "draft")
+               "forecast_missing", "top_reasons", "draft")
 HISTORY_KEYS = ("run", "issued_at", "p", "level")
 
 

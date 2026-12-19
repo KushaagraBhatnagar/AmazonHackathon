@@ -75,13 +75,14 @@ def test_fresh_primary_skips_fallback():
     assert len(web.calls) == 1
     assert status["source"] == "awc" and status["stale"] is False
     assert status["stations"] == {"VIDP": 10, "VIAG": 40}
-    assert status["latest_obs_age_min"] == 40
+    assert status["latest_obs_age_min"] == 10   # newest report across stations
 
 
 def test_stale_primary_merges_fallback():
-    # VIAG's latest AWC report is 18:00; at 18:50 it is 50 min old -> stale -> IEM is fetched and merged.
+    # VIAG's latest AWC report is 18:00; at 19:20 it is 80 min old, beyond Agra's 75-minute allowance
+    # (hourly station) -> stale -> IEM is fetched and merged.
     web = FakeWeb(awc=load_fixture("awc_metar.json").encode(), iem=load_fixture("iem_asos.csv").encode())
-    obs, status = metar.fetch_observations(dt.datetime(2026, 12, 18, 18, 50, tzinfo=UTC), fetch=web)
+    obs, status = metar.fetch_observations(dt.datetime(2026, 12, 18, 19, 20, tzinfo=UTC), fetch=web)
     assert len(web.calls) == 2 and status["source"] == "awc+iem"
     assert status["stale"] is True
     vidp_1830 = [o for o in obs if o["station"] == "VIDP" and o["time"] == "2026-12-18T18:30:00Z"]
@@ -106,3 +107,20 @@ def test_future_reports_dropped():
     web = FakeWeb(awc=load_fixture("awc_metar.json").encode(), iem=b"station,valid\n")
     obs, _ = metar.fetch_observations(dt.datetime(2026, 12, 18, 18, 10, tzinfo=UTC), fetch=web)
     assert all(o["time"] <= "2026-12-18T18:10:00Z" for o in obs)
+
+
+def test_staleness_follows_each_airports_reporting_interval():
+    """Delhi reports every 30 min (stale after 45); Agra reports hourly and skips 00:00 IST (stale after 75)."""
+    import datetime as dt
+    from kohra import metar
+    now = dt.datetime(2026, 12, 19, 18, 42, tzinfo=dt.timezone.utc)
+    obs = [
+        {"station": "VIDP", "time": "2026-12-19T18:30:00Z"},
+        {"station": "VIAG", "time": "2026-12-19T17:30:00Z"},  # 72 min old: Agra's 00:00 IST report is missing
+    ]
+    status = metar.feed_status(obs, now, ["awc"])
+    assert status["stale"] is False and status["stale_stations"] == []
+    assert status["stations"] == {"VIDP": 12, "VIAG": 72} and status["latest_obs_age_min"] == 12
+
+    late = metar.feed_status(obs, now + dt.timedelta(minutes=40), ["awc"])  # Delhi 52 min, Agra 112 min
+    assert late["stale"] is True and set(late["stale_stations"]) == {"VIDP", "VIAG"}

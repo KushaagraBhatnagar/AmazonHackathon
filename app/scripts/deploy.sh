@@ -7,6 +7,7 @@
 #   DEMO_OFFICER_USER / DEMO_OFFICER_PASSWORD   create or reset an officer login
 #   DEMO_PATROL_USER  / DEMO_PATROL_PASSWORD    create or reset a patrol login
 #   SEED_DEMO=1                                 load replay nights and the backtest scorecard into DynamoDB
+#   KICKOFF_RUN=0                               skip the forecast run started right after deploying (default 1)
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -104,6 +105,22 @@ fi
 if [[ "${SEED_DEMO:-0}" == "1" ]]; then
   echo "==> Seeding replay nights"
   TABLE_NAME="$(output TableName)" python3 scripts/seed_demo.py
+fi
+
+if [[ "${KICKOFF_RUN:-1}" == "1" ]]; then
+  # Run the most recent forecast cycle now, so the live screen has a plan before the next scheduled run.
+  HOUR_IST="$(TZ=Asia/Kolkata date +%H)"
+  if (( 10#$HOUR_IST >= 12 && 10#$HOUR_IST < 22 )); then RUN=1800
+  elif (( 10#$HOUR_IST >= 22 )); then RUN=2200
+  else RUN=0000; fi
+  echo "==> Starting the $RUN forecast run"
+  FUNCTION="$(output RunForecastFunctionName)"
+  if aws lambda invoke --function-name "$FUNCTION" --cli-binary-format raw-in-base64-out \
+       --payload "{\"run\": \"$RUN\", \"retry\": false}" /tmp/kohra-kickoff.json >/dev/null; then
+    head -c 600 /tmp/kohra-kickoff.json; echo
+  else
+    echo "    (the first run failed; the scheduled runs will try again - check the run-forecast logs)"
+  fi
 fi
 
 echo

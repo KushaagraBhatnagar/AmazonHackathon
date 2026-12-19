@@ -795,15 +795,32 @@ Resources:
     Properties:
       AlarmName: !Sub kohra-desk-stale-feed-${Stage}
       AlarmDescription: >
-        The latest airport report used by a run was older than 45 minutes (both feeds lagging or down).
-        Runbook - check aviationweather.gov and IEM, then rerun the forecast function manually.
+        A run found an airport late for its own reporting interval (Delhi over 45 minutes, Agra over 75) in both
+        feeds. Runbook - check aviationweather.gov and IEM, then rerun the forecast function manually.
       Namespace: KohraDesk
-      MetricName: FeedAgeMinutes
+      MetricName: FeedStale
       Statistic: Maximum
       Period: 3600
       EvaluationPeriods: 1
-      Threshold: 45
-      ComparisonOperator: GreaterThanThreshold
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+
+  ForecastMissingAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub kohra-desk-forecast-missing-${Stage}
+      AlarmDescription: >
+        A run had no Open-Meteo forecast (live fetch failed and no cached forecast for the night), so its scores
+        used typical values for the forecast inputs. The next run fetches again. Runbook - check api.open-meteo.com.
+      Namespace: KohraDesk
+      MetricName: ForecastMissing
+      Statistic: Maximum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
       TreatMissingData: notBreaching
       AlarmActions: [!Ref OpsTopic]
 
@@ -816,8 +833,10 @@ Resources:
           "widgets": [
             {"type": "metric", "x": 0, "y": 0, "width": 12, "height": 6,
              "properties": {"title": "Airport report age at each run (minutes)", "region": "${AWS::Region}",
-               "metrics": [["KohraDesk", "FeedAgeMinutes"]], "stat": "Maximum", "period": 3600,
-               "annotations": {"horizontal": [{"label": "stale", "value": 45}]}}},
+               "metrics": [["KohraDesk", "FeedAgeMinutes", "Station", "VIDP"], ["...", "VIAG"]],
+               "stat": "Maximum", "period": 3600,
+               "annotations": {"horizontal": [{"label": "Delhi stale", "value": 45},
+                                              {"label": "Agra stale", "value": 75}]}}},
             {"type": "metric", "x": 12, "y": 0, "width": 12, "height": 6,
              "properties": {"title": "Runs and LIKELY stretches", "region": "${AWS::Region}", "stat": "Sum",
                "period": 3600,

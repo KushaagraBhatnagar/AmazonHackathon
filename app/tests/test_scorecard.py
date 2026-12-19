@@ -77,3 +77,20 @@ def test_handler_end_to_end(aws_env, monkeypatch):
     assert body["season"] == "2026-27" and body["updated_at"] and len(body["nights"]) == 2
     assert body["totals"]["0000"]["csi"] == 0.5
     assert aws_env["s3"].get_object(Bucket="kohra-data-test", Key="scorecard/2026-27/2026-12-20.json")
+
+
+@pytest.mark.parametrize("ist, ended", [
+    ((2026, 12, 20, 10, 12), dt.date(2026, 12, 20)),   # scheduled 10:12 run scores the night that just ended
+    ((2026, 12, 20, 1, 30), dt.date(2026, 12, 19)),    # middle of the night: tonight is not over yet
+    ((2026, 12, 19, 22, 0), dt.date(2026, 12, 19)),    # evening: last night is the latest finished one
+])
+def test_last_ended_night(ist, ended):
+    from kohra.util import IST
+    assert scorecard.last_ended_night(dt.datetime(*ist, tzinfo=IST)) == ended
+
+
+def test_scorecard_refuses_a_night_in_progress(monkeypatch):
+    from kohra.util import IST
+    monkeypatch.setattr(scorecard, "utcnow", lambda: dt.datetime(2026, 12, 20, 1, 30, tzinfo=IST))
+    out = scorecard.handler({"night": "2026-12-20"})
+    assert out["skipped"] is True and out["reason"] == "night not over"

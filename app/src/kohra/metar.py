@@ -159,8 +159,9 @@ def latest_age_min(obs: list[dict[str, Any]], station: str, now: dt.datetime) ->
     return (now - max(times)).total_seconds() / 60.0 if times else None
 
 
-def is_stale(age_min: float | None) -> bool:
-    return age_min is None or age_min > config.STALE_FEED_MIN
+def is_stale(age_min: float | None, station: str = "VIDP") -> bool:
+    """True when a station has no report or its latest one is older than that station allows."""
+    return age_min is None or age_min > config.stale_after_min(station)
 
 
 def merge(primary: list[dict[str, Any]], fallback: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -172,14 +173,17 @@ def merge(primary: list[dict[str, Any]], fallback: list[dict[str, Any]]) -> list
 
 
 def feed_status(obs: list[dict[str, Any]], now: dt.datetime, sources: list[str]) -> dict[str, Any]:
-    """Freshness summary: the worst station's age decides ``stale``."""
+    """Freshness summary. ``stale`` is true when any station is late for its own reporting interval;
+    ``latest_obs_age_min`` is the age of the newest report across stations (what the screen shows)."""
     ages = {s: latest_age_min(obs, s, now) for s in config.STATIONS}
     known = [a for a in ages.values() if a is not None]
-    worst = None if len(known) < len(ages) else max(known)
+    newest = min(known) if known else None
+    stale_stations = [s for s, a in ages.items() if is_stale(a, s)]
     return {
         "source": "+".join(sources) if sources else "none",
-        "latest_obs_age_min": round(worst) if worst is not None else None,
-        "stale": is_stale(worst),
+        "latest_obs_age_min": round(newest) if newest is not None else None,
+        "stale": bool(stale_stations),
+        "stale_stations": stale_stations,
         "stations": {s: (round(a) if a is not None else None) for s, a in ages.items()},
     }
 
@@ -195,7 +199,7 @@ def fetch_observations(now: dt.datetime, hours: int = 36,
     except Exception as exc:  # network, HTTP or JSON error: try the fallback
         log.warning("aviationweather.gov fetch failed: %s", exc)
 
-    if any(is_stale(latest_age_min(primary, s, now)) for s in config.STATIONS):
+    if any(is_stale(latest_age_min(primary, s, now), s) for s in config.STATIONS):
         try:
             fallback = fetch_iem(now, hours, fetch)
             sources.append("iem")

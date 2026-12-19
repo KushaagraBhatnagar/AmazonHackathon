@@ -98,7 +98,8 @@ function renderHeader() {
   const fs = plan && plan.feed_status;
   if (fs) {
     const age = fs.latest_obs_age_min;
-    const stale = fs.stale || (typeof age === "number" && age > 45);
+    // The server judges freshness per airport (Delhi reports every 30 min, Agra hourly).
+    const stale = Boolean(fs.stale);
     $("feed").innerHTML = `<span class="badge ${stale ? "badge-bad" : "badge-ok"}">${esc(String(fs.source || "?").toUpperCase())} · ${
       stale ? esc(t("feed_stale")) : esc(t("feed_ok"))
     }</span> <span class="small">${typeof age === "number" ? esc(t("feed_age", { age })) : ""}</span>`;
@@ -147,6 +148,7 @@ function stretchTags(st, cur) {
     tags.push(`<span class="tag tag-onset">${esc(t("onset_" + cur.onset_tag))}</span>`);
   }
   if (st.extrapolated) tags.push(`<span class="tag tag-extrap" title="${esc(t("badge_extrap_title"))}">${esc(t("badge_extrap"))}</span>`);
+  if (cur && cur.forecast_missing) tags.push(`<span class="tag tag-missing" title="${esc(t("badge_fc_missing_title"))}">${esc(t("badge_fc_missing"))}</span>`);
   if (cur && cur.obs_missing) tags.push(`<span class="tag tag-missing" title="${esc(t("badge_missing_title"))}">${esc(t("badge_missing"))}</span>`);
   return tags.join(" ");
 }

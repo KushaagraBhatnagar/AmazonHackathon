@@ -29,7 +29,7 @@ Everything else is logged as "tested, not adopted" or "skipped, with reason".
 | P7 | Keep thresholds Watch 0.28 / Likely 0.60; report 0.22 / 0.38 only as a sensitivity check; justify with cost-loss (REV) | Improvements 2.3C, Research PDF §12 | **Adopt** | Both reports agree; Likely at 0.60 protects against warning fatigue |
 | P8 | Stopping-distance formula unchanged (f = 0.35 dry, 0.25 wet or heavy; 2.5 s reaction); below 50 m stop or convoy | VTRC (AASHTO a = 3.4 m/s² ≈ f 0.348) | **Keep** | Independently confirmed |
 | P9 | "Station extrapolation" badge on stretches scored from an airport that was never in training (Agra) | Research PDF §13 | **Adopt** | Honesty in the screen |
-| P10 | Data-freshness alert when the primary feed lags more than 45 minutes; "report missing" tag when the latest report is older than 90 minutes | Research PDF §13 | **Adopt** | Operational safety |
+| P10 | Data-freshness alert when an airport is late for its own reporting interval (Delhi 45 min, Agra 75 min, because Agra reports hourly); "report missing" tag when the latest report is older than 90 minutes | Research PDF §13 | **Adopt** | Operational safety |
 | P11 | Never use Meteostat (it silently mixes in forecasts) | Research PDF §6.2 | **Adopt** (we never used it) | Data hygiene |
 
 ### 1b. Model changes (test first; adopt only if they pass the rule above)

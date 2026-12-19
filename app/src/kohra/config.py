@@ -56,9 +56,13 @@ LEVELS = ("CLEAR", "WATCH", "LIKELY", "DEESCALATED")
 DENSE_FOG_M = 202.0
 
 # Feed freshness (P10)
-STALE_FEED_MIN = 45.0          # primary feed considered stale beyond this age
+STALE_FEED_MIN = 45.0          # a half-hourly station is stale beyond this age
+# How often each airport reports. Delhi reports every 30 minutes; Agra reports hourly at :30 UTC and
+# routinely skips the 18:30 UTC (00:00 IST) report, so a fixed 45-minute rule would flag it every night.
+REPORT_INTERVAL_MIN: dict[str, float] = {"VIDP": 30.0, "VIAG": 60.0}
+STALE_GRACE_MIN = STALE_FEED_MIN - 30.0   # allowed delay beyond the station's own interval
 REPORT_MISSING_MIN = 90.0      # the run is tagged "report missing" beyond this age
-MIDNIGHT_REPORT_MAX_AGE_MIN = 35.0  # the 00:00 run is retried if its latest report is older than this
+MIDNIGHT_REPORT_MAX_AGE_MIN = 35.0  # the 00:00 run is retried if Delhi's latest report is older than this
 
 # Safe speed (P8)
 REACTION_TIME_S = 2.5
@@ -138,3 +142,13 @@ def speed_caps() -> tuple[int, int]:
 def clear_cache() -> None:
     """Forget cached SSM settings (used by tests)."""
     _ssm_settings.cache_clear()
+
+
+def stale_after_min(station: str) -> float:
+    """Age in minutes beyond which a station's latest report counts as stale (45 for Delhi, 75 for Agra)."""
+    return REPORT_INTERVAL_MIN.get(station, 30.0) + STALE_GRACE_MIN
+
+
+def midnight_report_max_age_min(station: str) -> float:
+    """Oldest acceptable report for the 00:00 run before the retry is worth running (35 min Delhi, 65 Agra)."""
+    return REPORT_INTERVAL_MIN.get(station, 30.0) + (MIDNIGHT_REPORT_MAX_AGE_MIN - 30.0)

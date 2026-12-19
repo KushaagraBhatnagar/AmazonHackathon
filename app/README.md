@@ -72,11 +72,15 @@ Each run starts 12 minutes after the hour (`RunOffsetMinutes`) because reports r
 10 minutes after they are issued. The issue time stays on the hour, and `compute_features` drops every report
 after it (leakage guard).
 
-1. **Reports.** aviationweather.gov JSON for VIDP and VIAG (last 36 h). If it fails or a station's latest report
-   is older than 45 minutes, the IEM CSV is fetched and merged (the primary wins on duplicates). The feed status
-   (source, worst station age, stale flag) is stored with the run.
+1. **Reports.** aviationweather.gov JSON for VIDP and VIAG (last 36 h). If it fails or a station is late for its
+   own reporting interval, the IEM CSV is fetched and merged (the primary wins on duplicates). Delhi reports every
+   30 minutes and counts as late after 45; Agra reports hourly and counts as late after 75. Agra routinely skips
+   its 00:00 IST report (seen on 17 and 18 December 2026), so a single 45-minute rule would flag it every night.
+   The feed status (source, age per station, stale stations) is stored with the run.
 2. **Forecast.** One Open-Meteo request for all five stretch points, `best_match`, Asia/Kolkata, cached in S3.
-   The 22:00 and 00:00 runs reuse the 18:00 forecast, as in training. A model file can ask for more inputs with a
+   The 22:00 and 00:00 runs reuse the 18:00 forecast, as in training. If Open-Meteo fails and nothing is cached
+   for the night, the run still scores with typical values but marks every stretch `forecast_missing` (badge on
+   the screen, `ForecastMissing` alarm); the next run tries the live forecast again. A model file can ask for more inputs with a
    `forecast_requirements` key (`{"hourly": [...], "model_for": {"visibility": "ukmo_seamless"}}`).
 3. **Features and score.** `compute_features` per stretch from its station; if that station has no report in
    90 minutes and its fallback does, the fallback is used. Stretches scored from Agra (VIAG) carry
@@ -111,6 +115,9 @@ change until a patrol confirms). Neighbouring stretches step down by at most 20 
 contain only the approved speed.
 
 ### Scorecard (`src/handlers/scorecard.py`, 10:12 IST)
+
+The scorecard only scores a night whose 00:00–10:00 IST window is over; a manual call during the night scores
+the previous night, and a request for a night still in progress is skipped.
 
 Truth per station: dense fog if any report from 00:00 to 10:00 IST had visibility ≤ 202 m (01:00–10:00 for the
 00:00 run, matching its model target). A station's forecast for a run is the highest level among its stretches.
@@ -243,6 +250,7 @@ $60 fire long before the $100 credit is at risk.
 |---|---|---|
 | Primary feed lagging | Plan shows `feed_status.source = "awc+iem"`; no action needed if `stale` is false | The IEM fallback filled the gap |
 | Both feeds stale | `stale-feed` alarm email; plan shows stale; stretches tagged "report missing" | Check aviationweather.gov and IEM. When reports return, rerun: `aws lambda invoke --function-name kohra-desk-run-forecast-prod --payload '{"run":"0000"}' --cli-binary-format raw-in-base64-out out.json` |
+| Forecast missing | `forecast-missing` alarm email; stretches show "Forecast missing" | Open-Meteo failed (often its per-IP daily limit). The next run fetches again; to refresh now, rerun the forecast function (same command as above) once api.open-meteo.com answers |
 | Midnight report missing | 00:00 summary has `midnight_report_missing: true` | The 00:27 retry reruns automatically; if still missing, rerun by hand later (same command) |
 | A run failed | `run-errors` alarm | Read `/aws/lambda/kohra-desk-run-forecast-prod`; the scheduler already retried twice; rerun by hand |
 | Bedrock unavailable | Signs show `generated_by: "template"` | Nothing; templates are always safe. To stop calling Bedrock: `aws ssm put-parameter --name /kohra-desk/prod/bedrock_enabled --value false --overwrite` |

@@ -15,7 +15,7 @@ from typing import Any
 
 from kohra import aws, config, metar
 from kohra.store import Store
-from kohra.util import IST, iso_utc, night_for, parse_night, parse_utc, season_for, utcnow
+from kohra.util import IST, iso_utc, parse_night, parse_utc, season_for, utcnow
 
 log = logging.getLogger()
 log.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
@@ -99,9 +99,19 @@ def score_night(night: dt.date, obs: list[dict[str, Any]], results: list[dict[st
     return rows
 
 
+def last_ended_night(now: dt.datetime) -> dt.date:
+    """The most recent night whose 00:00-10:00 IST window is over (night D ends at 10:00 IST on D)."""
+    local = now.astimezone(IST)
+    return local.date() if local.hour >= 10 else local.date() - dt.timedelta(days=1)
+
+
 def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     now = utcnow()
-    night = parse_night((event or {}).get("night")) or night_for(now)
+    ended = last_ended_night(now)
+    night = parse_night((event or {}).get("night")) or ended
+    if night > ended:
+        log.info("scorecard skipped: night %s has not ended yet", night)
+        return {"skipped": True, "night": night.isoformat(), "reason": "night not over"}
     hours = max(36, int((now - dt.datetime(night.year, night.month, night.day, tzinfo=IST)
                          ).total_seconds() // 3600) + 12)
     obs, feed = metar.fetch_observations(now, hours=hours)
