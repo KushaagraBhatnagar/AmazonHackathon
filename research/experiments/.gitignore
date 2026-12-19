@@ -6,3 +6,6 @@ __pycache__/
 data/openmeteo_aq/
 data/isd/
 data/iem_meta/
+# round 3 raw downloads (re-create with round3/fetch_round3.py)
+data/iem_r3/
+data/openmeteo_r3/

@@ -1,0 +1,5 @@
+#DEBUG: Format Typ    -> onlycomma
+station,valid,tmpf,dwpf,sknt,drct,vsby,alti,wxcodes
+VIDP,2026-12-18 18:00,50.00,46.40,2.00,M,0.50,30.06,BR
+VIDP,2026-12-18 18:30,48.20,46.40,0.00,0.00,0.12,30.06,FG
+VIAG,2026-12-18 18:00,51.80,48.20,3.00,270.00,6.21,30.03,M

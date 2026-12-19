@@ -1,0 +1,79 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, kohra-desk-final]
+    paths: ["app/**", ".github/workflows/deploy.yml"]
+
+permissions:
+  contents: read
+  id-token: write   # for OIDC role assumption (AWS_ROLE_ARN)
+
+concurrency:
+  group: deploy-kohra-desk
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.creds.outputs.mode }}
+    steps:
+      - name: Detect AWS credentials
+        id: creds
+        env:
+          ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+          ACCESS_KEY: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        run: |
+          if [ -n "$ROLE_ARN" ]; then echo "mode=oidc" >> "$GITHUB_OUTPUT"
+          elif [ -n "$ACCESS_KEY" ]; then echo "mode=keys" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy skipped::No AWS_ROLE_ARN or AWS_ACCESS_KEY_ID secret is set; nothing was deployed."
+          fi
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.mode != 'none'
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests before deploying
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest -q
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+      - name: AWS credentials (OIDC role)
+        if: needs.check.outputs.mode == 'oidc'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+      - name: AWS credentials (access keys)
+        if: needs.check.outputs.mode == 'keys'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+      - name: Build, deploy and publish
+        env:
+          AWS_REGION: ap-south-1
+          STAGE: prod
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          DEMO_OFFICER_USER: ${{ secrets.DEMO_OFFICER_USER }}
+          DEMO_OFFICER_PASSWORD: ${{ secrets.DEMO_OFFICER_PASSWORD }}
+          DEMO_PATROL_USER: ${{ secrets.DEMO_PATROL_USER }}
+          DEMO_PATROL_PASSWORD: ${{ secrets.DEMO_PATROL_PASSWORD }}
+          SEED_DEMO: ${{ vars.SEED_DEMO || '0' }}
+        run: ./scripts/deploy.sh

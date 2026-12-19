@@ -1,0 +1,10 @@
+exp,run,archive_gain_significant,significant_pod_loss,holdout_not_worse,adopt
+18+P,1800,False,False,True,False
+18+WD,1800,False,False,True,False
+18+SEAS,1800,False,False,False,False
+18+UKMO,1800,False,False,True,False
+22+UKMO,2200,False,False,True,False
+22+P,2200,False,False,True,False
+00 V7 nestedC,0000,False,True,True,False
+00 V7 slim,0000,False,False,True,False
+00 V7 compact,0000,False,False,True,False
