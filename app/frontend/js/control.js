@@ -5,6 +5,7 @@ import { esc, istTime, istDateTime, nightLabel, fmtP, RUN_ORDER, runLabel } from
 import { STRETCHES, stretchById, corridorIndex } from "./stretches.js";
 import { reasonFor, speedsFor, signFor, CAP_CAR, CAP_HEAVY } from "./rules.js";
 import { signHtml } from "./sign.js";
+import { auditDetail } from "./audit.js";
 import { corridorSvg } from "./corridor.js";
 import { api, AuthRequired } from "./api.js";
 import { currentUser } from "./auth.js";
@@ -111,7 +112,7 @@ function renderHeader() {
   badge.textContent = state.live ? t("mode_live") : t("mode_demo");
   badge.className = `badge ${state.live ? "badge-live" : "badge-demo"}`;
   $("sample-banner").hidden = !(state.sample && !state.live);
-  renderAuthArea($("auth-area"), { demo: !state.live, onChange: refreshOfficer });
+  renderAuthArea($("auth-area"), { demo: !state.live, onChange: () => refreshOfficer(true) });
 }
 
 // ---------- replay bar ----------
@@ -286,6 +287,42 @@ function proposalReason(p) {
   return "";
 }
 
+// One player outside the page markup, so the 60-second refresh never cuts the announcement off.
+const player = new Audio();
+let playingId = null;
+
+/** Play button for the Polly recording. An officer's edit changes the sign but not the recording, so it is hidden then. */
+function audioButton(p) {
+  if (!p.audio_url || (p.sign && p.sign.generated_by === "officer")) return "";
+  const on = playingId === p.proposal_id;
+  return `<div class="btn-row"><button type="button" class="btn btn-small" data-audio="${esc(p.proposal_id)}" aria-pressed="${on}">${
+    on ? `■ ${esc(t("audio_stop"))}` : `▶ ${esc(t("audio_play"))}`
+  }</button></div>`;
+}
+
+function stopAudio() {
+  player.pause();
+  playingId = null;
+  renderProposals();
+}
+
+async function toggleAudio(id) {
+  if (playingId === id) return stopAudio();
+  const p = state.proposals.find((x) => x.proposal_id === id);
+  if (!p) return;
+  playingId = id;
+  player.src = p.audio_url;
+  renderProposals();
+  try {
+    await player.play();
+  } catch (err) {
+    if (err.name === "AbortError") return; // stopped or switched before it started
+    stopAudio();
+    const btn = document.querySelector(`[data-audio="${CSS.escape(id)}"]`);
+    if (btn) btn.textContent = t("audio_failed");
+  }
+}
+
 function stepDownHtml(p) {
   if (!p.step_down || !p.step_down.length) return "";
   return `<h4>${esc(t("step_down"))}</h4><ul class="stepdown">${p.step_down
@@ -342,6 +379,7 @@ function proposalCard(p) {
     ${stepDownHtml(p)}
     <h4>${esc(t("sign_preview"))}</h4>
     ${signHtml(p.sign)}
+    ${audioButton(p)}
     ${actions}
   </article>`;
 }
@@ -355,7 +393,7 @@ function decidedItem(p) {
     ${p.simulated ? `<span class="tag tag-sim">${esc(t("simulated"))}</span>` : ""}
     <strong>${esc(pick(s, "name"))}</strong> · ${esc(t("mode_" + p.mode))}${esc(speeds)}
     <span class="small muted">${p.decided_by ? esc(t("decided", { status: t("status_" + status), who: p.decided_by, time: istTime(p.decided_at) })) : ""}</span>
-    ${status === "APPROVED" && p.sign ? `<div class="mini-sign">${signHtml(p.sign, { hideSource: true })}</div>` : ""}
+    ${status === "APPROVED" && p.sign ? `<div class="mini-sign">${signHtml(p.sign, { hideSource: true })}${audioButton(p)}</div>` : ""}
   </li>`;
 }
 
@@ -397,7 +435,7 @@ function renderAudit() {
           <span class="audit-type type-${esc(e.type)}">${esc(e.type)}</span>
           ${e.simulated ? `<span class="tag tag-sim">${esc(t("simulated"))}</span>` : ""}
           <span>${esc(e.actor || "")}${e.stretch_id ? ` · ${esc(pick(stretchById(e.stretch_id), "name"))}` : ""}</span>
-          <span class="muted">${esc(e.detail || "")}</span></li>`
+          <span class="muted">${esc(auditDetail(e))}</span></li>`
         )
         .join("")
     : `<li class="muted">${esc(t("audit_none"))}</li>`;
@@ -458,6 +496,7 @@ function selectSource(value) {
   if (value === LIVE) {
     state.live = true;
     state.plan = null;
+    refreshOfficer();
     renderAll();
     loadLive().then(renderAll);
     return;
@@ -480,8 +519,13 @@ function selectSource(value) {
 
 // ---------- actions ----------
 
-function refreshOfficer() {
+/** Fill the officer name from the sign-in; `signInChanged` replaces the previous person's name. */
+function refreshOfficer(signInChanged = false) {
   const input = $("officer");
+  if (signInChanged) {
+    sessionStorage.removeItem("kohra.officer");
+    input.value = "";
+  }
   if (!input.value) {
     const user = state.live ? currentUser() : null;
     input.value = sessionStorage.getItem("kohra.officer") || user || "";
@@ -508,6 +552,7 @@ async function decide(id, decision) {
         cardError(id, t("sign_in_needed"));
         if (await openSignIn()) {
           renderHeader();
+          refreshOfficer(true);
           return decide(id, decision);
         }
         return false;
@@ -576,6 +621,7 @@ function bindEvents() {
     renderAll();
   });
   $("officer").addEventListener("change", officerName);
+  player.addEventListener("ended", stopAudio);
 
   document.addEventListener("click", async (e) => {
     const stepBtn = e.target.closest(".step-btn");
@@ -604,6 +650,11 @@ function bindEvents() {
     if (e.target.closest("[data-cancel-edit]")) {
       state.editing = null;
       renderProposals();
+      return;
+    }
+    const audioBtn = e.target.closest("[data-audio]");
+    if (audioBtn) {
+      toggleAudio(audioBtn.dataset.audio);
       return;
     }
     const btn = e.target.closest("[data-decide]");
