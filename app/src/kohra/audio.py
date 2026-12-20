@@ -18,14 +18,10 @@ LANGUAGES = (("hi", "hi-IN"), ("en", "en-IN"))
 VOICES = (("neural", "Kajal"), ("standard", "Aditi"))
 URL_TTL_S = 3600
 
-_SPOKEN = (
-    ("KM/H", "kilometres per hour"),
-    ("किमी/घं", "किलोमीटर प्रति घंटा"),
-    ("किमी", "किलोमीटर"),
-    (" KM ", " kilometre "),
-    ("-", " to "),
-    ("/", " or "),
-)
+_SPOKEN = {
+    "en": (("KM/H", "kilometres per hour"), (" KM ", " kilometre "), ("-", " to "), ("/", " or ")),
+    "hi": (("किमी/घं", "किलोमीटर प्रति घंटा"), ("किमी", "किलोमीटर"), ("-", " से "), ("/", " या ")),
+}
 
 
 def spoken_text(sign: dict[str, str], lang: str) -> str:
@@ -34,7 +30,7 @@ def spoken_text(sign: dict[str, str], lang: str) -> str:
     if not parts:
         return ""
     text = ". ".join(parts) + "."
-    for short, long in _SPOKEN:
+    for short, long in _SPOKEN[lang]:
         text = text.replace(short, long)
     return text
 

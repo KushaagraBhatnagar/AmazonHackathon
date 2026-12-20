@@ -42,6 +42,7 @@ SIGN = {"hazard_en": "DENSE FOG", "location_en": "MATHURA KM 110-140", "action_e
 def test_spoken_text_expands_abbreviations():
     hindi, english = audio.spoken_text(SIGN, "hi"), audio.spoken_text(SIGN, "en")
     assert hindi.startswith("घना कोहरा.") and "किलोमीटर प्रति घंटा" in hindi and "DENSE" not in hindi
+    assert "110 से 140" in hindi
     assert english.startswith("DENSE FOG.") and "40 kilometres per hour" in english and "110 to 140" in english
 
 
