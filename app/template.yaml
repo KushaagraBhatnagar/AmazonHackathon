@@ -1,0 +1,175 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Kohra Desk - fog planner for Yamuna Expressway control rooms (Winter Hacks 2026)
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Control-room email that receives the evening plan and approved sign updates (optional)
+  BedrockModelId:
+    Type: String
+    Default: amazon.nova-lite-v1:0
+    Description: us-east-1 -> amazon.nova-lite-v1:0 ; ap-south-1 -> apac.amazon.nova-lite-v1:0
+
+Conditions:
+  HasEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    CodeUri: src/
+    Timeout: 28
+    MemorySize: 256
+    Architectures: [arm64]
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref KohraTable
+        TOPIC_ARN: !Ref AlertTopic
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+
+Resources:
+  KohraTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Kohra Desk
+
+  AlertSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasEmail
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # 18:00 IST every evening: score all stretches, store the plan, write the brief, notify.
+  EveningPlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.evening_plan
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref KohraTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt AlertTopic.TopicName }
+        - Statement:
+            - Effect: Allow
+              Action: [bedrock:InvokeModel, bedrock:Converse]
+              Resource: "*"
+      Events:
+        Evening:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0 18 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+
+  # Dashboard API
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.api
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref ApprovalStateMachine
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref KohraTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt AlertTopic.TopicName }
+        - StepFunctionsExecutionPolicy: { StateMachineName: !GetAtt ApprovalStateMachine.Name }
+        - Statement:
+            - Effect: Allow
+              Action: [states:SendTaskSuccess, states:SendTaskFailure]
+              Resource: "*"
+            - Effect: Allow
+              Action: [bedrock:InvokeModel, bedrock:Converse]
+              Resource: "*"
+      Events:
+        Any:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: ANY
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+
+  # Step Functions step that parks the approval token on the report
+  SaveTokenFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.save_token
+      Timeout: 10
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref KohraTable }
+
+  # Human-in-the-loop: a visibility report becomes a sign update only after an officer approves it
+  ApprovalStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref SaveTokenFunction }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt AlertTopic.TopicName }
+      DefinitionSubstitutions:
+        SaveTokenArn: !GetAtt SaveTokenFunction.Arn
+        TopicArn: !Ref AlertTopic
+      Definition:
+        Comment: Officer approval for fog sign and speed updates
+        StartAt: WaitForOfficer
+        States:
+          WaitForOfficer:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke.waitForTaskToken
+            Parameters:
+              FunctionName: ${SaveTokenArn}
+              Payload:
+                sk.$: $.sk
+                token.$: $$.Task.Token
+            TimeoutSeconds: 1800
+            ResultPath: $.decision
+            Catch:
+              - ErrorEquals: [States.Timeout]
+                Next: Expired
+            Next: IsApproved
+          IsApproved:
+            Type: Choice
+            Choices:
+              - Variable: $.decision.approved
+                BooleanEquals: true
+                Next: PublishSign
+            Default: Rejected
+          PublishSign:
+            Type: Task
+            Resource: arn:aws:states:::sns:publish
+            Parameters:
+              TopicArn: ${TopicArn}
+              Subject: "Kohra Desk: sign update"
+              Message.$: $.decision.message
+            End: true
+          Rejected:
+            Type: Succeed
+          Expired:
+            Type: Succeed
+
+Outputs:
+  ApiUrl:
+    Description: Paste this into frontend/config.js
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  TableName:
+    Value: !Ref KohraTable
+  StateMachineArn:
+    Value: !Ref ApprovalStateMachine

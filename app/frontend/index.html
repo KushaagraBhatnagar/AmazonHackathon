@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kohra Desk – Yamuna Expressway fog control</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<style>
+  :root { --bg:#0f1720; --panel:#17212c; --line:#253242; --ink:#e7edf3; --mute:#8fa1b3;
+          --clear:#3fb37f; --watch:#e6b33d; --likely:#e5534b; --accent:#5aa9e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;
+         background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+           padding:14px 22px; border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0; letter-spacing:.3px; } h1 span { color:var(--mute); font-weight:400; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.8px; color:var(--mute); margin:0 0 10px; }
+  main { display:grid; grid-template-columns: 1.25fr 1fr; gap:16px; padding:16px 22px; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  #map { height:320px; border-radius:8px; margin-bottom:12px; }
+  button { background:var(--accent); color:#06121d; border:0; border-radius:6px; padding:8px 12px;
+           font-weight:600; cursor:pointer; } button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  button.red { background:var(--likely); color:#fff; } button:disabled { opacity:.5; cursor:wait; }
+  .meta { color:var(--mute); font-size:12px; }
+  .stretch { border:1px solid var(--line); border-left:5px solid var(--clear); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .stretch.WATCH { border-left-color:var(--watch); } .stretch.LIKELY { border-left-color:var(--likely); }
+  .row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .lvl { font-weight:700; font-size:12px; padding:2px 8px; border-radius:20px; background:var(--clear); color:#06121d; }
+  .lvl.WATCH { background:var(--watch); } .lvl.LIKELY { background:var(--likely); color:#fff; }
+  ul { margin:6px 0 0; padding-left:18px; } li { margin:2px 0; }
+  .up { color:#f39b94; } .down { color:#8fd3b0; }
+  .brief { white-space:pre-wrap; background:#0c131b; border:1px solid var(--line); border-radius:8px; padding:10px; font-size:13px; }
+  form { display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:10px; }
+  label { font-size:12px; color:var(--mute); display:flex; flex-direction:column; gap:4px; }
+  select, input { background:#0c131b; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:7px; font:inherit; }
+  .report { border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:8px; }
+  .sign { font-family: ui-monospace, Menlo, Consolas, monospace; background:#111; color:#ffb100; border-radius:6px;
+          padding:8px 10px; margin:6px 0; font-size:13px; letter-spacing:.3px; }
+  .tag { font-size:11px; padding:2px 7px; border-radius:12px; border:1px solid var(--line); color:var(--mute); }
+  .tag.APPROVED { color:var(--clear); border-color:var(--clear); } .tag.REJECTED { color:var(--likely); border-color:var(--likely); }
+  .tag.PENDING_APPROVAL { color:var(--watch); border-color:var(--watch); }
+  .aws { display:flex; gap:6px; flex-wrap:wrap; } .aws span { font-size:11px; color:#ffb057; border:1px solid #6b4a1f; border-radius:12px; padding:2px 8px; }
+  .err { color:#f39b94; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kohra Desk <span>· Yamuna Expressway fog control room</span></h1>
+  <div class="aws"><span>Lambda</span><span>EventBridge Scheduler</span><span>DynamoDB</span><span>Bedrock Nova</span><span>Step Functions</span><span>SNS</span><span>Amplify</span></div>
+</header>
+<main>
+  <section class="panel">
+    <div class="row"><h2>Tonight's fog plan</h2><button id="run">Run plan now</button></div>
+    <div class="meta" id="planMeta">Loading…</div>
+    <div id="map"></div>
+    <div id="stretches"></div>
+    <h2 style="margin-top:14px">Control-room brief</h2>
+    <div class="brief" id="brief">–</div>
+    <div class="meta" id="briefSrc"></div>
+  </section>
+  <section class="panel">
+    <h2>Live visibility report → safe speed</h2>
+    <form id="reportForm">
+      <label>Stretch <select name="stretch_id" id="stretchSel"></select></label>
+      <label>Visibility (m) <input name="visibility_m" type="number" min="1" max="10000" value="60" required></label>
+      <label>Road <select name="surface"><option value="dry">Dry</option><option value="wet">Wet / dew</option></select></label>
+      <label>Source <select name="source"><option>patrol</option><option>camera</option><option>airport</option></select></label>
+      <button type="submit" style="grid-column: span 2">Draft sign for officer approval</button>
+    </form>
+    <div class="meta">Safe speed = highest speed whose stopping sight distance (2.5 s reaction, f = 0.35 dry / 0.25 wet) fits in the reported visibility. Nothing goes on a sign until an officer approves.</div>
+    <h2 style="margin-top:14px">Reports</h2>
+    <div id="reports"></div>
+  </section>
+</main>
+<script>
+const API = window.KOHRA_API;
+const STRETCHES = [["S1","Greater Noida – Jewar"],["S2","Jewar – Tappal"],["S3","Tappal – Mathura"],["S4","Mathura interchange"],["S5","Mathura – Agra"]];
+const COLORS = { CLEAR:"#3fb37f", WATCH:"#e6b33d", LIKELY:"#e5534b" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+STRETCHES.forEach(([id, n]) => $("stretchSel").insertAdjacentHTML("beforeend", `<option value="${id}">${id} · ${n}</option>`));
+
+const map = L.map("map", { scrollWheelZoom:false }).setView([27.85, 77.7], 8);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution:"© OpenStreetMap" }).addTo(map);
+let markers = [];
+
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, { headers: { "content-type":"application/json" }, ...opts });
+  const body = await r.json();
+  if (!r.ok) throw new Error(body.error || r.status);
+  return body;
+}
+
+function renderPlan(p) {
+  if (!p.night) { $("planMeta").textContent = "No plan yet – press “Run plan now”."; return; }
+  $("planMeta").innerHTML = `Night of <b>${esc(p.night)}</b> (00:00–10:00) · issued ${esc(p.issued_at?.replace("T"," "))} · Watch ≥ ${p.thresholds.watch}, Likely ≥ ${p.thresholds.likely}`
+    + (p.errors?.length ? `<div class="err">${p.errors.map(esc).join("<br>")}</div>` : "");
+  markers.forEach(m => m.remove()); markers = [];
+  $("stretches").innerHTML = p.stretches.map(s => {
+    markers.push(L.circleMarker([s.lat, s.lon], { radius:12, color:COLORS[s.level], fillOpacity:.75 })
+      .bindTooltip(`${s.name}: ${s.level} ${Math.round(s.probability*100)}%`).addTo(map));
+    return `<div class="stretch ${s.level}">
+      <div class="row"><b>${esc(s.id)} · ${esc(s.name)} <span class="meta">km ${esc(s.km)}</span></b>
+        <span><span class="lvl ${s.level}">${s.level}</span> ${Math.round(s.probability*100)}%</span></div>
+      <div class="meta">Observations: ${esc(s.station)}${s.station_fallback_used ? " (fallback)" : ""}${s.obs_time ? " · " + esc(s.obs_time) : " · no evening obs"}${s.last_night_min_vis_m != null ? " · last night min " + s.last_night_min_vis_m + " m" : ""}</div>
+      <ul>${s.reasons.map(r => `<li class="${r.effect === "raises risk" ? "up" : "down"}">${esc(r.text)} – ${r.effect}</li>`).join("")}</ul>
+      <ul>${s.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ul>
+    </div>`;
+  }).join("");
+  $("brief").textContent = p.brief?.text || "–";
+  $("briefSrc").textContent = p.brief ? "Written by " + p.brief.source + " from the computed plan" : "";
+}
+
+function renderReports(list) {
+  $("reports").innerHTML = list.length ? list.map(r => `<div class="report">
+    <div class="row"><b>${esc(r.stretch_name)}</b><span class="tag ${r.status}">${r.status.replace("_"," ")}</span></div>
+    <div class="meta">${esc(r.reported_at?.replace("T"," "))} · ${esc(r.source)} · visibility ${esc(r.visibility_m)} m · ${esc(r.surface)} road${r.officer ? " · " + esc(r.officer) : ""}</div>
+    <div class="sign">${esc(r.sign.en)}</div><div class="sign">${esc(r.sign.hi)}</div>
+    ${r.status === "PENDING_APPROVAL" ? `<div class="row" style="justify-content:flex-start">
+      <input id="spd-${r.id}" type="number" value="${r.draft_light_kmh}" style="width:80px"> <span class="meta">km/h (draft ${r.draft_light_kmh})</span>
+      <button onclick="decide('${r.sk}','${r.id}',true)">Approve &amp; publish</button>
+      <button class="ghost" onclick="decide('${r.sk}','${r.id}',false)">Reject</button></div>` : ""}
+  </div>`).join("") : `<div class="meta">No reports yet.</div>`;
+}
+
+async function load() {
+  try { renderPlan(await api("/plan")); renderReports(await api("/reports")); }
+  catch (e) { $("planMeta").innerHTML = `<span class="err">API not reachable (${esc(e.message)}). Check config.js.</span>`; }
+}
+
+$("run").onclick = async () => {
+  $("run").disabled = true; $("run").textContent = "Scoring…";
+  try { renderPlan(await api("/plan/run", { method:"POST" })); } catch (e) { alert(e.message); }
+  $("run").disabled = false; $("run").textContent = "Run plan now";
+};
+
+$("reportForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const body = Object.fromEntries(new FormData(ev.target));
+  body.visibility_m = Number(body.visibility_m);
+  try { await api("/reports", { method:"POST", body: JSON.stringify(body) }); renderReports(await api("/reports")); }
+  catch (e) { alert(e.message); }
+};
+
+window.decide = async (sk, id, approved) => {
+  const light = Number($("spd-" + id).value);
+  for (let i = 0; i < 3; i++) {
+    try {
+      await api(approved ? "/reports/approve" : "/reports/reject",
+        { method:"POST", body: JSON.stringify({ sk, light_kmh: light, officer: "Duty officer" }) });
+      break;
+    } catch (e) { if (!String(e.message).includes("starting") || i === 2) { alert(e.message); break; } await new Promise(r => setTimeout(r, 1000)); }
+  }
+  renderReports(await api("/reports"));
+};
+
+load();
+</script>
+</body>
+</html>
