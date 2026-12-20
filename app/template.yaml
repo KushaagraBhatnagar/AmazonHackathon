@@ -565,6 +565,7 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       Auth:
+        DefaultAuthorizer: CognitoJwt # public routes opt out with Authorizer: NONE
         Authorizers:
           CognitoJwt:
             IdentitySource: $request.header.Authorization
