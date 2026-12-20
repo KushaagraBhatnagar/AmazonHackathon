@@ -1,0 +1,18 @@
+[
+  {"icaoId": "VIDP", "receiptTime": "2026-12-18T18:41:12.000Z", "obsTime": 1797618600,
+   "reportTime": "2026-12-18T18:30:00.000Z", "temp": 9, "dewp": 8, "wdir": 0, "wspd": 0, "visib": 0.12,
+   "altim": 1018, "wxString": "FG", "metarType": "METAR",
+   "rawOb": "METAR VIDP 181830Z 00000KT 0200 R28/0450 FG NSC 09/08 Q1018 NOSIG", "name": "Delhi/Indira Gandhi Intl, DL, IN"},
+  {"icaoId": "VIDP", "receiptTime": "2026-12-18T18:11:40.000Z", "obsTime": 1797616800,
+   "reportTime": "2026-12-18T18:00:00.000Z", "temp": 10, "dewp": 8, "wdir": "VRB", "wspd": 2, "visib": 0.5,
+   "altim": 1018, "wxString": "BR", "metarType": "METAR",
+   "rawOb": "METAR VIDP 181800Z VRB02KT 0800 BR NSC 10/08 Q1018 BECMG 0400 FG", "name": "Delhi/Indira Gandhi Intl, DL, IN"},
+  {"icaoId": "VIAG", "receiptTime": "2026-12-18T18:12:05.000Z", "obsTime": 1797616800,
+   "reportTime": "2026-12-18T18:00:00.000Z", "temp": 11, "dewp": 9, "wdir": 270, "wspd": 3, "visib": "6+",
+   "altim": 1017, "wxString": null, "metarType": "METAR",
+   "rawOb": "METAR VIAG 181800Z 27003KT 9999 NSC 11/09 Q1017 NOSIG", "name": "Agra, UP, IN"},
+  {"icaoId": "VIAG", "receiptTime": "2026-12-18T17:12:05.000Z",
+   "reportTime": "2026-12-18 17:00:00", "temp": 12, "dewp": 9, "wdir": 280, "wspd": 4,
+   "altim": 1017, "wxString": "HZ", "metarType": "METAR",
+   "rawOb": "METAR VIAG 181700Z 28004KT 3000 HZ NSC 12/09 Q1017 NOSIG", "name": "Agra, UP, IN"}
+]

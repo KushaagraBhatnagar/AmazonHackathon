@@ -1,0 +1,76 @@
+{
+  "Comment": "Kohra Desk officer approval: every speed and sign change waits for an officer (30 minutes, then EXPIRED).",
+  "StartAt": "WaitForOfficer",
+  "States": {
+    "WaitForOfficer": {
+      "Type": "Task",
+      "Comment": "Stores the task token on the PENDING proposal; the decision API resolves it.",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": {
+          "action": "register",
+          "proposal_id.$": "$.proposal_id",
+          "task_token.$": "$$.Task.Token",
+          "execution_arn.$": "$$.Execution.Id"
+        }
+      },
+      "TimeoutSeconds": 1800,
+      "ResultPath": "$.decision",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {"ErrorEquals": ["Rejected"], "ResultPath": "$.error", "Next": "Rejected"},
+        {"ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Expire"}
+      ],
+      "Next": "PublishApproved"
+    },
+    "PublishApproved": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": {"action": "publish", "proposal_id.$": "$.proposal_id"}
+      },
+      "ResultSelector": {"published.$": "$.Payload.published"},
+      "ResultPath": "$.publish",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "Approved"
+    },
+    "Approved": {"Type": "Succeed"},
+    "Rejected": {"Type": "Succeed"},
+    "Expire": {
+      "Type": "Task",
+      "Comment": "Timeout (States.Timeout) or a failed registration: the proposal can no longer be decided.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": {"action": "expire", "proposal_id.$": "$.proposal_id", "error.$": "$.error"}
+      },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "Expired"
+    },
+    "Expired": {"Type": "Fail", "Error": "EXPIRED", "Cause": "No officer decision within 30 minutes"}
+  }
+}

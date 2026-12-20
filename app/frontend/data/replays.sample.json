@@ -1,0 +1,1040 @@
+{
+ "_note": "SAMPLE FILE: placeholder numbers in the CONTRACT.md section 8 shape, only to test the screen. Not model output. data/replays.json (real model output) replaces it.",
+ "replays": [
+  {
+   "night": "2025-12-30",
+   "title": "SAMPLE: success",
+   "story_en": "SAMPLE placeholder story. Real replay text comes from data/replays.json.",
+   "story_hi": "नमूना कहानी। असली रीप्ले पाठ data/replays.json से आएगा।",
+   "observed": {
+    "VIDP": {
+     "min_vis_m": null
+    },
+    "VIAG": {
+     "min_vis_m": null
+    }
+   },
+   "plan": {
+    "night": "2025-12-30",
+    "generated_at": "2025-12-29T18:40:00Z",
+    "feed_status": {
+     "source": "awc",
+     "latest_obs_age_min": 10,
+     "stale": false
+    },
+    "stretches": [
+     {
+      "id": "GN",
+      "name": "Greater Noida",
+      "name_hi": "ग्रेटर नोएडा",
+      "station": "VIDP",
+      "extrapolated": false,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2025-12-29T18:40:00Z",
+       "p": 0.9,
+       "level": "LIKELY",
+       "prev_level": "LIKELY",
+       "onset_tag": "EARLY_ONSET",
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": {
+        "speed_car": 40,
+        "speed_heavy": 35,
+        "visibility_assumed_m": 50,
+        "sign": {
+         "hazard_en": "DENSE FOG",
+         "location_en": "GREATER NOIDA KM 0-35",
+         "action_en": "40 KM/H",
+         "hazard_hi": "घना कोहरा",
+         "location_hi": "ग्रेटर नोएडा किमी 0-35",
+         "action_hi": "40 किमी/घं"
+        }
+       }
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2025-12-29T12:40:00Z",
+        "p": 0.7,
+        "level": "LIKELY"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2025-12-29T16:40:00Z",
+        "p": 0.8,
+        "level": "LIKELY"
+       }
+      ]
+     },
+     {
+      "id": "JW",
+      "name": "Jewar",
+      "name_hi": "जेवर",
+      "station": "VIDP",
+      "extrapolated": false,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2025-12-29T18:40:00Z",
+       "p": 0.9,
+       "level": "LIKELY",
+       "prev_level": "LIKELY",
+       "onset_tag": "EARLY_ONSET",
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": {
+        "speed_car": 40,
+        "speed_heavy": 35,
+        "visibility_assumed_m": 50,
+        "sign": {
+         "hazard_en": "DENSE FOG",
+         "location_en": "JEWAR KM 35-70",
+         "action_en": "40 KM/H",
+         "hazard_hi": "घना कोहरा",
+         "location_hi": "जेवर किमी 35-70",
+         "action_hi": "40 किमी/घं"
+        }
+       }
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2025-12-29T12:40:00Z",
+        "p": 0.7,
+        "level": "LIKELY"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2025-12-29T16:40:00Z",
+        "p": 0.8,
+        "level": "LIKELY"
+       }
+      ]
+     },
+     {
+      "id": "NJ",
+      "name": "Naujheel",
+      "name_hi": "नौझील",
+      "station": "VIDP",
+      "extrapolated": false,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2025-12-29T18:40:00Z",
+       "p": 0.9,
+       "level": "LIKELY",
+       "prev_level": "LIKELY",
+       "onset_tag": "EARLY_ONSET",
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": {
+        "speed_car": 40,
+        "speed_heavy": 35,
+        "visibility_assumed_m": 50,
+        "sign": {
+         "hazard_en": "DENSE FOG",
+         "location_en": "NAUJHEEL KM 70-110",
+         "action_en": "40 KM/H",
+         "hazard_hi": "घना कोहरा",
+         "location_hi": "नौझील किमी 70-110",
+         "action_hi": "40 किमी/घं"
+        }
+       }
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2025-12-29T12:40:00Z",
+        "p": 0.7,
+        "level": "LIKELY"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2025-12-29T16:40:00Z",
+        "p": 0.8,
+        "level": "LIKELY"
+       }
+      ]
+     },
+     {
+      "id": "MT",
+      "name": "Mathura",
+      "name_hi": "मथुरा",
+      "station": "VIAG",
+      "extrapolated": true,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2025-12-29T18:40:00Z",
+       "p": 0.9,
+       "level": "LIKELY",
+       "prev_level": "LIKELY",
+       "onset_tag": "EARLY_ONSET",
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": {
+        "speed_car": 40,
+        "speed_heavy": 35,
+        "visibility_assumed_m": 50,
+        "sign": {
+         "hazard_en": "DENSE FOG",
+         "location_en": "MATHURA KM 110-140",
+         "action_en": "40 KM/H",
+         "hazard_hi": "घना कोहरा",
+         "location_hi": "मथुरा किमी 110-140",
+         "action_hi": "40 किमी/घं"
+        }
+       }
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2025-12-29T12:40:00Z",
+        "p": 0.5,
+        "level": "WATCH"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2025-12-29T16:40:00Z",
+        "p": 0.7,
+        "level": "LIKELY"
+       }
+      ]
+     },
+     {
+      "id": "AG",
+      "name": "Agra",
+      "name_hi": "आगरा",
+      "station": "VIAG",
+      "extrapolated": true,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2025-12-29T18:40:00Z",
+       "p": 0.9,
+       "level": "LIKELY",
+       "prev_level": "LIKELY",
+       "onset_tag": "EARLY_ONSET",
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": {
+        "speed_car": 40,
+        "speed_heavy": 35,
+        "visibility_assumed_m": 50,
+        "sign": {
+         "hazard_en": "DENSE FOG",
+         "location_en": "AGRA KM 140-165",
+         "action_en": "40 KM/H",
+         "hazard_hi": "घना कोहरा",
+         "location_hi": "आगरा किमी 140-165",
+         "action_hi": "40 किमी/घं"
+        }
+       }
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2025-12-29T12:40:00Z",
+        "p": 0.5,
+        "level": "WATCH"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2025-12-29T16:40:00Z",
+        "p": 0.7,
+        "level": "LIKELY"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "night": "2026-01-04",
+   "title": "SAMPLE: false alarm cleared",
+   "story_en": "SAMPLE placeholder story. Real replay text comes from data/replays.json.",
+   "story_hi": "नमूना कहानी। असली रीप्ले पाठ data/replays.json से आएगा।",
+   "observed": {
+    "VIDP": {
+     "min_vis_m": null
+    },
+    "VIAG": {
+     "min_vis_m": null
+    }
+   },
+   "plan": {
+    "night": "2026-01-04",
+    "generated_at": "2026-01-03T18:40:00Z",
+    "feed_status": {
+     "source": "awc",
+     "latest_obs_age_min": 10,
+     "stale": false
+    },
+    "stretches": [
+     {
+      "id": "GN",
+      "name": "Greater Noida",
+      "name_hi": "ग्रेटर नोएडा",
+      "station": "VIDP",
+      "extrapolated": false,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2026-01-03T18:40:00Z",
+       "p": 0.1,
+       "level": "DEESCALATED",
+       "prev_level": "DEESCALATED",
+       "onset_tag": null,
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": null
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2026-01-03T12:40:00Z",
+        "p": 0.5,
+        "level": "WATCH"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2026-01-03T16:40:00Z",
+        "p": 0.1,
+        "level": "DEESCALATED"
+       }
+      ]
+     },
+     {
+      "id": "JW",
+      "name": "Jewar",
+      "name_hi": "जेवर",
+      "station": "VIDP",
+      "extrapolated": false,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2026-01-03T18:40:00Z",
+       "p": 0.1,
+       "level": "DEESCALATED",
+       "prev_level": "DEESCALATED",
+       "onset_tag": null,
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": null
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2026-01-03T12:40:00Z",
+        "p": 0.5,
+        "level": "WATCH"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2026-01-03T16:40:00Z",
+        "p": 0.1,
+        "level": "DEESCALATED"
+       }
+      ]
+     },
+     {
+      "id": "NJ",
+      "name": "Naujheel",
+      "name_hi": "नौझील",
+      "station": "VIDP",
+      "extrapolated": false,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2026-01-03T18:40:00Z",
+       "p": 0.1,
+       "level": "DEESCALATED",
+       "prev_level": "DEESCALATED",
+       "onset_tag": null,
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": null
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2026-01-03T12:40:00Z",
+        "p": 0.5,
+        "level": "WATCH"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2026-01-03T16:40:00Z",
+        "p": 0.1,
+        "level": "DEESCALATED"
+       }
+      ]
+     },
+     {
+      "id": "MT",
+      "name": "Mathura",
+      "name_hi": "मथुरा",
+      "station": "VIAG",
+      "extrapolated": true,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2026-01-03T18:40:00Z",
+       "p": 0.1,
+       "level": "DEESCALATED",
+       "prev_level": "DEESCALATED",
+       "onset_tag": null,
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": null
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2026-01-03T12:40:00Z",
+        "p": 0.3,
+        "level": "WATCH"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2026-01-03T16:40:00Z",
+        "p": 0.1,
+        "level": "DEESCALATED"
+       }
+      ]
+     },
+     {
+      "id": "AG",
+      "name": "Agra",
+      "name_hi": "आगरा",
+      "station": "VIAG",
+      "extrapolated": true,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2026-01-03T18:40:00Z",
+       "p": 0.1,
+       "level": "DEESCALATED",
+       "prev_level": "DEESCALATED",
+       "onset_tag": null,
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": null
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2026-01-03T12:40:00Z",
+        "p": 0.3,
+        "level": "WATCH"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2026-01-03T16:40:00Z",
+        "p": 0.1,
+        "level": "DEESCALATED"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "night": "2025-12-16",
+   "title": "SAMPLE: missed, patrol override",
+   "story_en": "SAMPLE placeholder story. Real replay text comes from data/replays.json.",
+   "story_hi": "नमूना कहानी। असली रीप्ले पाठ data/replays.json से आएगा।",
+   "observed": {
+    "VIDP": {
+     "min_vis_m": null
+    },
+    "VIAG": {
+     "min_vis_m": null
+    }
+   },
+   "plan": {
+    "night": "2025-12-16",
+    "generated_at": "2025-12-15T18:40:00Z",
+    "feed_status": {
+     "source": "awc",
+     "latest_obs_age_min": 10,
+     "stale": false
+    },
+    "stretches": [
+     {
+      "id": "GN",
+      "name": "Greater Noida",
+      "name_hi": "ग्रेटर नोएडा",
+      "station": "VIDP",
+      "extrapolated": false,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2025-12-15T18:40:00Z",
+       "p": 0.1,
+       "level": "CLEAR",
+       "prev_level": "CLEAR",
+       "onset_tag": null,
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": null
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2025-12-15T12:40:00Z",
+        "p": 0.1,
+        "level": "CLEAR"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2025-12-15T16:40:00Z",
+        "p": 0.1,
+        "level": "CLEAR"
+       }
+      ]
+     },
+     {
+      "id": "JW",
+      "name": "Jewar",
+      "name_hi": "जेवर",
+      "station": "VIDP",
+      "extrapolated": false,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2025-12-15T18:40:00Z",
+       "p": 0.1,
+       "level": "CLEAR",
+       "prev_level": "CLEAR",
+       "onset_tag": null,
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": null
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2025-12-15T12:40:00Z",
+        "p": 0.1,
+        "level": "CLEAR"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2025-12-15T16:40:00Z",
+        "p": 0.1,
+        "level": "CLEAR"
+       }
+      ]
+     },
+     {
+      "id": "NJ",
+      "name": "Naujheel",
+      "name_hi": "नौझील",
+      "station": "VIDP",
+      "extrapolated": false,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2025-12-15T18:40:00Z",
+       "p": 0.1,
+       "level": "CLEAR",
+       "prev_level": "CLEAR",
+       "onset_tag": null,
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": null
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2025-12-15T12:40:00Z",
+        "p": 0.1,
+        "level": "CLEAR"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2025-12-15T16:40:00Z",
+        "p": 0.1,
+        "level": "CLEAR"
+       }
+      ]
+     },
+     {
+      "id": "MT",
+      "name": "Mathura",
+      "name_hi": "मथुरा",
+      "station": "VIAG",
+      "extrapolated": true,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2025-12-15T18:40:00Z",
+       "p": 0.1,
+       "level": "CLEAR",
+       "prev_level": "CLEAR",
+       "onset_tag": null,
+       "obs_missing": true,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": null
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2025-12-15T12:40:00Z",
+        "p": 0.1,
+        "level": "CLEAR"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2025-12-15T16:40:00Z",
+        "p": 0.1,
+        "level": "CLEAR"
+       }
+      ]
+     },
+     {
+      "id": "AG",
+      "name": "Agra",
+      "name_hi": "आगरा",
+      "station": "VIAG",
+      "extrapolated": true,
+      "latest": {
+       "run": "0000",
+       "issued_at": "2025-12-15T18:40:00Z",
+       "p": 0.1,
+       "level": "CLEAR",
+       "prev_level": "CLEAR",
+       "onset_tag": null,
+       "obs_missing": false,
+       "top_reasons": [
+        {
+         "feature": "o00_logvis",
+         "label": "(sample) Visibility at midnight",
+         "label_hi": "(नमूना) आधी रात की दृश्यता",
+         "value": 1000,
+         "unit": "m",
+         "direction": "raises",
+         "contribution": 1
+        },
+        {
+         "feature": "o18_dpd",
+         "label": "(sample) 6 pm humidity gap (T−Td)",
+         "label_hi": "(नमूना) शाम 6 बजे नमी का अंतर",
+         "value": 2,
+         "unit": "°C",
+         "direction": "raises",
+         "contribution": 0.5
+        },
+        {
+         "feature": "o00_wind",
+         "label": "(sample) Wind at midnight",
+         "label_hi": "(नमूना) आधी रात की हवा",
+         "value": 5,
+         "unit": "kt",
+         "direction": "lowers",
+         "contribution": -0.25
+        }
+       ],
+       "draft": null
+      },
+      "history": [
+       {
+        "run": "1800",
+        "issued_at": "2025-12-15T12:40:00Z",
+        "p": 0.1,
+        "level": "CLEAR"
+       },
+       {
+        "run": "2200",
+        "issued_at": "2025-12-15T16:40:00Z",
+        "p": 0.1,
+        "level": "CLEAR"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

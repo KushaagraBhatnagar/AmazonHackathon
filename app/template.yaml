@@ -1,0 +1,921 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Kohra Desk - fog planning and officer-approved speed advice for the Yamuna Expressway control room.
+  Serverless and on demand: scheduled forecast runs, public read API, Cognito-protected reports and decisions,
+  Step Functions approval, Bedrock sign wording, Polly audio, SNS alerts, CloudFront screen.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: prod
+    AllowedPattern: "^[a-z0-9-]{2,12}$"
+    Description: Deployment stage; used in resource names and the SSM path.
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Optional email for control-room alerts, operations alarms and budget alerts (confirm the SNS email).
+  BedrockModelId:
+    Type: String
+    Default: apac.amazon.nova-lite-v1:0
+    Description: Bedrock model or inference profile used for sign wording (Converse API).
+  BedrockEnabled:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+  PollyEnabled:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+  OnsetTagEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Show the early/late onset tag on the 00:00 run (turn on only once it is validated).
+  SpeedCapCar:
+    Type: Number
+    Default: 60
+    Description: Seasonal night speed cap for cars (km/h).
+  SpeedCapHeavy:
+    Type: Number
+    Default: 40
+    Description: Seasonal night speed cap for heavy vehicles (km/h).
+  SchedulesState:
+    Type: String
+    Default: ENABLED
+    AllowedValues: [ENABLED, DISABLED]
+    Description: Turn all scheduled runs on or off (for example outside the fog season).
+  RunOffsetMinutes:
+    Type: Number
+    Default: 12
+    MinValue: 0
+    MaxValue: 20
+    Description: >
+      Minutes after the issue hour at which a run starts. Reports reach aviationweather.gov about 10 minutes after
+      they are issued; the issue time itself (and the leakage guard) stays on the hour.
+  RetryOffsetMinutes:
+    Type: Number
+    Default: 27
+    MinValue: 15
+    MaxValue: 45
+    Description: Minutes after midnight for the retry of the 00:00 update when its midnight report was missing.
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 100
+    Description: Monthly cost budget in USD; alerts fire at 20 and 60 USD actual spend and at 100% forecast.
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 30
+    Tracing: Active
+    CodeUri: .
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref Table
+        DATA_BUCKET: !Ref DataBucket
+        ALERT_TOPIC_ARN: !Ref AlertTopic
+        SETTINGS_PREFIX: !Sub /kohra-desk/${Stage}
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        STAGE: !Ref Stage
+        LOG_LEVEL: INFO
+
+Resources:
+  # ------------------------------------------------------------------ data
+
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub kohra-desk-${Stage}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: PK, AttributeType: S}
+        - {AttributeName: SK, AttributeType: S}
+        - {AttributeName: GSI1PK, AttributeType: S}
+        - {AttributeName: GSI1SK, AttributeType: S}
+      KeySchema:
+        - {AttributeName: PK, KeyType: HASH}
+        - {AttributeName: SK, KeyType: RANGE}
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - {AttributeName: GSI1PK, KeyType: HASH}
+            - {AttributeName: GSI1SK, KeyType: RANGE}
+          Projection: {ProjectionType: ALL}
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  DataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub kohra-desk-data-${Stage}-${AWS::AccountId}
+      VersioningConfiguration: {Status: Enabled}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-forecast-cache
+            Status: Enabled
+            Prefix: forecast-cache/
+            ExpirationInDays: 30
+          - Id: expire-audio
+            Status: Enabled
+            Prefix: audio/
+            ExpirationInDays: 90
+          - Id: archive-runs
+            Status: Enabled
+            Prefix: runs/
+            Transitions:
+              - {StorageClass: STANDARD_IA, TransitionInDays: 90}
+          - Id: old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: {NoncurrentDays: 365}
+
+  DataBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DataBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt DataBucket.Arn
+              - !Sub ${DataBucket.Arn}/*
+            Condition:
+              Bool: {aws:SecureTransport: "false"}
+
+  # ------------------------------------------------------------------ frontend
+
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub kohra-desk-web-${Stage}-${AWS::AccountId}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
+  FrontendOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub kohra-desk-web-${Stage}
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  FrontendDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: !Sub Kohra Desk control-room screen (${Stage})
+        Enabled: true
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: web
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt FrontendOriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: web
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontRead
+            Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub ${FrontendBucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt FrontendBucket.Arn
+              - !Sub ${FrontendBucket.Arn}/*
+            Condition:
+              Bool: {aws:SecureTransport: "false"}
+
+  # ------------------------------------------------------------------ alerts
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub kohra-desk-alerts-${Stage}
+      DisplayName: Kohra Desk
+
+  AlertEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  OpsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub kohra-desk-ops-${Stage}
+      DisplayName: Kohra Desk operations
+
+  OpsTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref OpsTopic]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowBudgetsAndAlarms
+            Effect: Allow
+            Principal:
+              Service: [budgets.amazonaws.com, cloudwatch.amazonaws.com]
+            Action: sns:Publish
+            Resource: !Ref OpsTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+  OpsEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref OpsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # ------------------------------------------------------------------ auth
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub kohra-desk-${Stage}
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      AutoVerifiedAttributes: [email]
+      UsernameConfiguration:
+        CaseSensitive: false
+      Schema:
+        - {Name: email, AttributeDataType: String, Required: false, Mutable: true}
+        - {Name: name, AttributeDataType: String, Required: false, Mutable: true}
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 10
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          TemporaryPasswordValidityDays: 7
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - {Name: verified_email, Priority: 1}
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub kohra-desk-web-${Stage}
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      IdTokenValidity: 12
+      AccessTokenValidity: 12
+      RefreshTokenValidity: 7
+      TokenValidityUnits: {IdToken: hours, AccessToken: hours, RefreshToken: days}
+
+  OfficersGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: officers
+      Description: Control-room officers; can submit reports and approve, edit or reject proposals.
+
+  PatrolsGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: patrols
+      Description: Highway patrols and camera operators; can submit visibility reports.
+
+  # ------------------------------------------------------------------ settings
+
+  SpeedCapCarParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /kohra-desk/${Stage}/speed_cap_car
+      Type: String
+      Value: !Ref SpeedCapCar
+      Description: Seasonal night speed cap for cars (km/h)
+
+  SpeedCapHeavyParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /kohra-desk/${Stage}/speed_cap_heavy
+      Type: String
+      Value: !Ref SpeedCapHeavy
+      Description: Seasonal night speed cap for heavy vehicles (km/h)
+
+  BedrockFlagParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /kohra-desk/${Stage}/bedrock_enabled
+      Type: String
+      Value: !Ref BedrockEnabled
+      Description: Use Amazon Bedrock for sign wording (templates otherwise)
+
+  PollyFlagParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /kohra-desk/${Stage}/polly_enabled
+      Type: String
+      Value: !Ref PollyEnabled
+      Description: Create spoken sign audio with Amazon Polly
+
+  OnsetFlagParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /kohra-desk/${Stage}/onset_tag_enabled
+      Type: String
+      Value: !Ref OnsetTagEnabled
+      Description: Show the early/late onset tag on the 00:00 run
+
+  # ------------------------------------------------------------------ functions
+
+  RunForecastFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      FunctionName: !Sub kohra-desk-run-forecast-${Stage}
+      Description: Scheduled 18:00 / 22:00 / 00:00 forecast runs
+      Handler: handlers.run_forecast.handler
+      Timeout: 120
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - SNSPublishMessagePolicy: {TopicName: !GetAtt AlertTopic.TopicName}
+        - Statement:
+            - Sid: DataBucketRunFiles
+              Effect: Allow
+              Action: [s3:GetObject, s3:PutObject]
+              Resource:
+                - !Sub ${DataBucket.Arn}/models/*
+                - !Sub ${DataBucket.Arn}/forecast-cache/*
+                - !Sub ${DataBucket.Arn}/runs/*
+            - Sid: DataBucketList
+              Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt DataBucket.Arn
+            - Sid: Metrics
+              Effect: Allow
+              Action: cloudwatch:PutMetricData
+              Resource: "*"
+              Condition:
+                StringEquals: {cloudwatch:namespace: KohraDesk}
+            - Sid: Settings
+              Effect: Allow
+              Action: ssm:GetParametersByPath
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/kohra-desk/${Stage}
+            - Sid: SignWording
+              Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/*
+                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}
+
+  ScorecardFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      FunctionName: !Sub kohra-desk-scorecard-${Stage}
+      Description: 10:00 scorecard against airport truth
+      Handler: handlers.scorecard.handler
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - Statement:
+            - Sid: ScorecardArchive
+              Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub ${DataBucket.Arn}/scorecard/*
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      FunctionName: !Sub kohra-desk-api-${Stage}
+      Description: HTTP API for the control-room screen and patrol form
+      Handler: handlers.api.handler
+      Timeout: 25
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref ApprovalStateMachine
+          ALLOWED_ORIGINS: !Sub https://${FrontendDistribution.DomainName},http://localhost:8000,http://localhost:8080
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - Statement:
+            - Sid: StartApproval
+              Effect: Allow
+              Action: states:StartExecution
+              Resource: !Ref ApprovalStateMachine
+            - Sid: ResolveApproval
+              # Task tokens are not tied to a resource ARN; the token itself identifies the waiting task.
+              Effect: Allow
+              Action: [states:SendTaskSuccess, states:SendTaskFailure]
+              Resource: "*"
+            - Sid: Audio
+              Effect: Allow
+              Action: [s3:GetObject, s3:PutObject]
+              Resource: !Sub ${DataBucket.Arn}/audio/*
+            - Sid: Speech
+              Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
+            - Sid: Settings
+              Effect: Allow
+              Action: ssm:GetParametersByPath
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/kohra-desk/${Stage}
+            - Sid: SignWording
+              Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/*
+                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}
+      Events:
+        Health:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /api/health, Auth: {Authorizer: NONE}}
+        Stretches:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /api/stretches, Auth: {Authorizer: NONE}}
+        Plan:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /api/plan, Auth: {Authorizer: NONE}}
+        Proposals:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /api/proposals, Auth: {Authorizer: NONE}}
+        Audit:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /api/audit, Auth: {Authorizer: NONE}}
+        Scorecard:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /api/scorecard, Auth: {Authorizer: NONE}}
+        Reports:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /api/reports, Auth: {Authorizer: CognitoJwt}}
+        Decision:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /api/proposals/{id}/decision
+            Auth: {Authorizer: CognitoJwt}
+
+  WorkflowFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      FunctionName: !Sub kohra-desk-workflow-${Stage}
+      Description: Approval workflow steps (register token, publish, expire)
+      Handler: handlers.workflow.handler
+      Timeout: 20
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - SNSPublishMessagePolicy: {TopicName: !GetAtt AlertTopic.TopicName}
+
+  RunForecastLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${RunForecastFunction}
+      RetentionInDays: 90
+
+  ScorecardLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ScorecardFunction}
+      RetentionInDays: 90
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ApiFunction}
+      RetentionInDays: 30
+
+  WorkflowLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${WorkflowFunction}
+      RetentionInDays: 90
+
+  # ------------------------------------------------------------------ API
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Auth:
+        DefaultAuthorizer: CognitoJwt # public routes opt out with Authorizer: NONE
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
+              audience: [!Ref UserPoolClient]
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub https://${FrontendDistribution.DomainName}
+          - http://localhost:8000
+          - http://localhost:8080
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [Authorization, Content-Type]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+      AccessLogSettings:
+        DestinationArn: !GetAtt HttpApiAccessLogs.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","route":"$context.routeKey","status":"$context.status","latency":"$context.responseLatency"}'
+
+  HttpApiAccessLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /kohra-desk/${Stage}/api-access
+      RetentionInDays: 30
+
+  # ------------------------------------------------------------------ approval workflow
+
+  ApprovalStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub kohra-desk-approval-${Stage}
+      Type: STANDARD
+      DefinitionUri: statemachine/approval.asl.json
+      DefinitionSubstitutions:
+        WorkflowFunctionArn: !GetAtt WorkflowFunction.Arn
+      Tracing: {Enabled: true}
+      Logging:
+        Level: ERROR
+        IncludeExecutionData: false
+        Destinations:
+          - CloudWatchLogsLogGroup: {LogGroupArn: !GetAtt ApprovalLogs.Arn}
+      Policies:
+        - LambdaInvokePolicy: {FunctionName: !Ref WorkflowFunction}
+        - Statement:
+            - Sid: StateMachineLogs
+              Effect: Allow
+              Action:
+                - logs:CreateLogDelivery
+                - logs:GetLogDelivery
+                - logs:UpdateLogDelivery
+                - logs:DeleteLogDelivery
+                - logs:ListLogDeliveries
+                - logs:PutResourcePolicy
+                - logs:DescribeResourcePolicies
+                - logs:DescribeLogGroups
+              Resource: "*"
+
+  ApprovalLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /kohra-desk/${Stage}/approval
+      RetentionInDays: 90
+
+  # ------------------------------------------------------------------ schedules (Asia/Kolkata)
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {aws:SourceAccount: !Ref AWS::AccountId}
+      Policies:
+        - PolicyName: invoke-runs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource:
+                  - !GetAtt RunForecastFunction.Arn
+                  - !GetAtt ScorecardFunction.Arn
+
+  EveningPlanSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub kohra-desk-1800-${Stage}
+      Description: 18:00 IST evening plan
+      ScheduleExpression: !Sub cron(${RunOffsetMinutes} 18 * * ? *)
+      ScheduleExpressionTimezone: Asia/Kolkata
+      FlexibleTimeWindow: {Mode: "OFF"}
+      State: !Ref SchedulesState
+      Target:
+        Arn: !GetAtt RunForecastFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"run": "1800", "retry": false}'
+        RetryPolicy: {MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 900}
+
+  NightCheckSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub kohra-desk-2200-${Stage}
+      Description: 22:00 IST night check
+      ScheduleExpression: !Sub cron(${RunOffsetMinutes} 22 * * ? *)
+      ScheduleExpressionTimezone: Asia/Kolkata
+      FlexibleTimeWindow: {Mode: "OFF"}
+      State: !Ref SchedulesState
+      Target:
+        Arn: !GetAtt RunForecastFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"run": "2200", "retry": false}'
+        RetryPolicy: {MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 900}
+
+  MidnightUpdateSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub kohra-desk-0000-${Stage}
+      Description: 00:00 IST midnight update
+      ScheduleExpression: !Sub cron(${RunOffsetMinutes} 0 * * ? *)
+      ScheduleExpressionTimezone: Asia/Kolkata
+      FlexibleTimeWindow: {Mode: "OFF"}
+      State: !Ref SchedulesState
+      Target:
+        Arn: !GetAtt RunForecastFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"run": "0000", "retry": false}'
+        RetryPolicy: {MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 600}
+
+  MidnightRetrySchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub kohra-desk-0000-retry-${Stage}
+      Description: Repeats the midnight update only if it ran without a fresh midnight report
+      ScheduleExpression: !Sub cron(${RetryOffsetMinutes} 0 * * ? *)
+      ScheduleExpressionTimezone: Asia/Kolkata
+      FlexibleTimeWindow: {Mode: "OFF"}
+      State: !Ref SchedulesState
+      Target:
+        Arn: !GetAtt RunForecastFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"run": "0000", "retry": true}'
+        RetryPolicy: {MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 600}
+
+  ScorecardSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub kohra-desk-scorecard-${Stage}
+      Description: 10:00 IST scorecard
+      ScheduleExpression: !Sub cron(${RunOffsetMinutes} 10 * * ? *)
+      ScheduleExpressionTimezone: Asia/Kolkata
+      FlexibleTimeWindow: {Mode: "OFF"}
+      State: !Ref SchedulesState
+      Target:
+        Arn: !GetAtt ScorecardFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: "{}"
+        RetryPolicy: {MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 1800}
+
+  # ------------------------------------------------------------------ monitoring and cost
+
+  RunForecastErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub kohra-desk-run-errors-${Stage}
+      AlarmDescription: A forecast run failed (check the run-forecast logs; the scheduler retries twice).
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{Name: FunctionName, Value: !Ref RunForecastFunction}]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+
+  ApiErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub kohra-desk-api-errors-${Stage}
+      AlarmDescription: The API, approval workflow or scorecard Lambda is failing.
+      Metrics:
+        - Id: total
+          Expression: api + workflow + scorecard
+          Label: Errors
+          ReturnData: true
+        - Id: api
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Errors
+              Dimensions: [{Name: FunctionName, Value: !Ref ApiFunction}]
+            Period: 300
+            Stat: Sum
+        - Id: workflow
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Errors
+              Dimensions: [{Name: FunctionName, Value: !Ref WorkflowFunction}]
+            Period: 300
+            Stat: Sum
+        - Id: scorecard
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Errors
+              Dimensions: [{Name: FunctionName, Value: !Ref ScorecardFunction}]
+            Period: 300
+            Stat: Sum
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+
+  StaleFeedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub kohra-desk-stale-feed-${Stage}
+      AlarmDescription: >
+        A run found an airport late for its own reporting interval (Delhi over 45 minutes, Agra over 75) in both
+        feeds. Runbook - check aviationweather.gov and IEM, then rerun the forecast function manually.
+      Namespace: KohraDesk
+      MetricName: FeedStale
+      Statistic: Maximum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+
+  ForecastMissingAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub kohra-desk-forecast-missing-${Stage}
+      AlarmDescription: >
+        A run had no Open-Meteo forecast (live fetch failed and no cached forecast for the night), so its scores
+        used typical values for the forecast inputs. The next run fetches again. Runbook - check api.open-meteo.com.
+      Namespace: KohraDesk
+      MetricName: ForecastMissing
+      Statistic: Maximum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref OpsTopic]
+
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub kohra-desk-${Stage}
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {"type": "metric", "x": 0, "y": 0, "width": 12, "height": 6,
+             "properties": {"title": "Airport report age at each run (minutes)", "region": "${AWS::Region}",
+               "metrics": [["KohraDesk", "FeedAgeMinutes", "Station", "VIDP"], ["...", "VIAG"]],
+               "stat": "Maximum", "period": 3600,
+               "annotations": {"horizontal": [{"label": "Delhi stale", "value": 45},
+                                              {"label": "Agra stale", "value": 75}]}}},
+            {"type": "metric", "x": 12, "y": 0, "width": 12, "height": 6,
+             "properties": {"title": "Runs and LIKELY stretches", "region": "${AWS::Region}", "stat": "Sum",
+               "period": 3600,
+               "metrics": [["KohraDesk", "RunSuccess", "Run", "1800"], ["...", "2200"], ["...", "0000"],
+                           ["KohraDesk", "LikelyStretches", "Run", "0000"],
+                           ["KohraDesk", "ReportMissing", "Run", "0000"]]}},
+            {"type": "metric", "x": 0, "y": 6, "width": 12, "height": 6,
+             "properties": {"title": "Lambda errors", "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+               "metrics": [["AWS/Lambda", "Errors", "FunctionName", "${RunForecastFunction}"],
+                           ["...", "${ApiFunction}"], ["...", "${WorkflowFunction}"],
+                           ["...", "${ScorecardFunction}"]]}},
+            {"type": "metric", "x": 12, "y": 6, "width": 12, "height": 6,
+             "properties": {"title": "Approvals", "region": "${AWS::Region}", "stat": "Sum", "period": 3600,
+               "metrics": [["AWS/States", "ExecutionsStarted", "StateMachineArn", "${ApprovalStateMachine}"],
+                           [".", "ExecutionsSucceeded", ".", "."],
+                           [".", "ExecutionsFailed", ".", "."]]}},
+            {"type": "metric", "x": 0, "y": 12, "width": 24, "height": 6,
+             "properties": {"title": "API requests and latency", "region": "${AWS::Region}", "period": 300,
+               "metrics": [["AWS/ApiGateway", "Count", "ApiId", "${HttpApi}", {"stat": "Sum"}],
+                           ["AWS/ApiGateway", "5xx", "ApiId", "${HttpApi}", {"stat": "Sum"}],
+                           ["AWS/ApiGateway", "Latency", "ApiId", "${HttpApi}", {"stat": "p90", "yAxis": "right"}]]}}
+          ]
+        }
+
+  CostBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub kohra-desk-${Stage}
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: {Amount: !Ref MonthlyBudgetUsd, Unit: USD}
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 20
+          Subscribers:
+            - {SubscriptionType: SNS, Address: !Ref OpsTopic}
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 60
+          Subscribers:
+            - {SubscriptionType: SNS, Address: !Ref OpsTopic}
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: PERCENTAGE
+            Threshold: 100
+          Subscribers:
+            - {SubscriptionType: SNS, Address: !Ref OpsTopic}
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the HTTP API (routes start with /api)
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  CloudFrontUrl:
+    Description: Control-room screen
+    Value: !Sub https://${FrontendDistribution.DomainName}
+  CloudFrontDistributionId:
+    Description: Distribution to invalidate after a frontend upload
+    Value: !Ref FrontendDistribution
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  FrontendBucket:
+    Value: !Ref FrontendBucket
+  DataBucket:
+    Value: !Ref DataBucket
+  StateMachineArn:
+    Value: !Ref ApprovalStateMachine
+  TableName:
+    Value: !Ref Table
+  AlertTopicArn:
+    Value: !Ref AlertTopic
+  RunForecastFunctionName:
+    Value: !Ref RunForecastFunction

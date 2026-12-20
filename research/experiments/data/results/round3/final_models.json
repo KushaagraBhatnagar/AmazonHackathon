@@ -1,0 +1,71 @@
+{
+ "1800": {
+  "version": "v2-1800",
+  "variant": "REF18",
+  "features": [
+   "prev_bm_T",
+   "prev_bm_Td",
+   "prev_bm_RH",
+   "prev_bm_CC",
+   "o18_dpd",
+   "o18_wind",
+   "o_dpd_trend3h",
+   "o18_vis_km",
+   "prev_logvis"
+  ]
+ },
+ "2200": {
+  "version": "v2-2200",
+  "variant": "REF22",
+  "features": [
+   "prev_bm_T",
+   "prev_bm_Td",
+   "prev_bm_RH",
+   "prev_bm_CC",
+   "o18_dpd",
+   "o18_wind",
+   "o_dpd_trend3h",
+   "o18_vis_km",
+   "prev_logvis",
+   "o22_logvis",
+   "o22_dpd",
+   "o22_dpd_tr",
+   "o22_wind",
+   "o22_br",
+   "o22_fg",
+   "o22_cool",
+   "o22_minlogvis"
+  ]
+ },
+ "0000": {
+  "version": "v2-0000",
+  "variant": "REF00",
+  "features": [
+   "prev_bm_T",
+   "prev_bm_Td",
+   "prev_bm_RH",
+   "prev_bm_CC",
+   "o18_dpd",
+   "o18_wind",
+   "o_dpd_trend3h",
+   "o18_vis_km",
+   "prev_logvis",
+   "o22_logvis",
+   "o22_dpd",
+   "o22_dpd_tr",
+   "o22_wind",
+   "o22_br",
+   "o22_fg",
+   "o22_cool",
+   "o22_minlogvis",
+   "o00_logvis",
+   "o00_dpd",
+   "o00_dpd_tr",
+   "o00_wind",
+   "o00_br",
+   "o00_fg",
+   "o00_cool",
+   "o00_minlogvis"
+  ]
+ }
+}

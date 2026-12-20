@@ -1,0 +1,354 @@
+{
+ "model": "logistic_regression",
+ "version": "v2-0000",
+ "variant": "00:00 update: R + 22:00 + 00:00 METAR (night trajectory)",
+ "issue_time_ist": "00:00 on D",
+ "target": "any METAR vis <= 200 m, 01:00-10:00 IST on D",
+ "trained_on": "winters 2024-25 + 2025-26 (15 Nov-15 Feb), VIDP VILK VIAR VIJP VEPT VEBN",
+ "n_train": 992,
+ "n_fog": 200,
+ "features": [
+  "prev_bm_T",
+  "prev_bm_Td",
+  "prev_bm_RH",
+  "prev_bm_CC",
+  "o18_dpd",
+  "o18_wind",
+  "o_dpd_trend3h",
+  "o18_vis_km",
+  "prev_logvis",
+  "o22_logvis",
+  "o22_dpd",
+  "o22_dpd_tr",
+  "o22_wind",
+  "o22_br",
+  "o22_fg",
+  "o22_cool",
+  "o22_minlogvis",
+  "o00_logvis",
+  "o00_dpd",
+  "o00_dpd_tr",
+  "o00_wind",
+  "o00_br",
+  "o00_fg",
+  "o00_cool",
+  "o00_minlogvis"
+ ],
+ "feature_labels": {
+  "prev_bm_T": {
+   "en": "Forecast night temperature",
+   "hi": "रात का पूर्वानुमानित तापमान",
+   "unit": "°C"
+  },
+  "prev_bm_Td": {
+   "en": "Forecast night dew point",
+   "hi": "रात का पूर्वानुमानित ओसांक",
+   "unit": "°C"
+  },
+  "prev_bm_RH": {
+   "en": "Forecast night humidity",
+   "hi": "रात की पूर्वानुमानित नमी",
+   "unit": "%"
+  },
+  "prev_bm_CC": {
+   "en": "Forecast night cloud cover",
+   "hi": "रात का पूर्वानुमानित बादल",
+   "unit": "%"
+  },
+  "o18_dpd": {
+   "en": "6 pm humidity gap (T−Td)",
+   "hi": "शाम 6 बजे नमी का अंतर (T−Td)",
+   "unit": "°C"
+  },
+  "o18_wind": {
+   "en": "Wind at 6 pm",
+   "hi": "शाम 6 बजे हवा",
+   "unit": "kt"
+  },
+  "o_dpd_trend3h": {
+   "en": "Humidity gap change 3–6 pm",
+   "hi": "दोपहर 3 से शाम 6 तक नमी के अंतर में बदलाव",
+   "unit": "°C"
+  },
+  "o18_vis_km": {
+   "en": "Visibility at 6 pm",
+   "hi": "शाम 6 बजे दृश्यता",
+   "unit": "km"
+  },
+  "prev_logvis": {
+   "en": "Lowest visibility last night",
+   "hi": "पिछली रात न्यूनतम दृश्यता",
+   "unit": "log10 m"
+  },
+  "o22_logvis": {
+   "en": "Visibility at 10 pm",
+   "hi": "रात 10 बजे दृश्यता",
+   "unit": "log10 m"
+  },
+  "o22_dpd": {
+   "en": "Humidity gap at 10 pm (T−Td)",
+   "hi": "रात 10 बजे नमी का अंतर (T−Td)",
+   "unit": "°C"
+  },
+  "o22_dpd_tr": {
+   "en": "Humidity gap change 6 pm → 10 pm",
+   "hi": "शाम 6 से रात 10 बजे तक नमी के अंतर में बदलाव",
+   "unit": "°C"
+  },
+  "o22_wind": {
+   "en": "Wind at 10 pm",
+   "hi": "रात 10 बजे हवा",
+   "unit": "kt"
+  },
+  "o22_br": {
+   "en": "Mist reported at 10 pm",
+   "hi": "रात 10 बजे कुहासा दर्ज",
+   "unit": "yes/no"
+  },
+  "o22_fg": {
+   "en": "Fog reported at 10 pm",
+   "hi": "रात 10 बजे कोहरा दर्ज",
+   "unit": "yes/no"
+  },
+  "o22_cool": {
+   "en": "Cooling 6 pm → 10 pm",
+   "hi": "शाम 6 से रात 10 बजे तक ठंडक",
+   "unit": "°C"
+  },
+  "o22_minlogvis": {
+   "en": "Lowest visibility 6 pm → 10 pm",
+   "hi": "शाम 6 से रात 10 बजे तक न्यूनतम दृश्यता",
+   "unit": "log10 m"
+  },
+  "o00_logvis": {
+   "en": "Visibility at midnight",
+   "hi": "रात 12 बजे दृश्यता",
+   "unit": "log10 m"
+  },
+  "o00_dpd": {
+   "en": "Humidity gap at midnight (T−Td)",
+   "hi": "रात 12 बजे नमी का अंतर (T−Td)",
+   "unit": "°C"
+  },
+  "o00_dpd_tr": {
+   "en": "Humidity gap change 6 pm → midnight",
+   "hi": "शाम 6 से रात 12 बजे तक नमी के अंतर में बदलाव",
+   "unit": "°C"
+  },
+  "o00_wind": {
+   "en": "Wind at midnight",
+   "hi": "रात 12 बजे हवा",
+   "unit": "kt"
+  },
+  "o00_br": {
+   "en": "Mist reported at midnight",
+   "hi": "रात 12 बजे कुहासा दर्ज",
+   "unit": "yes/no"
+  },
+  "o00_fg": {
+   "en": "Fog reported at midnight",
+   "hi": "रात 12 बजे कोहरा दर्ज",
+   "unit": "yes/no"
+  },
+  "o00_cool": {
+   "en": "Cooling 6 pm → midnight",
+   "hi": "शाम 6 से रात 12 बजे तक ठंडक",
+   "unit": "°C"
+  },
+  "o00_minlogvis": {
+   "en": "Lowest visibility 6 pm → midnight",
+   "hi": "शाम 6 से रात 12 बजे तक न्यूनतम दृश्यता",
+   "unit": "log10 m"
+  }
+ },
+ "impute_median": [
+  12.185,
+  9.55,
+  86.0,
+  8.7,
+  8.0,
+  3.0,
+  -5.0,
+  2.80026,
+  2.95484,
+  3.30007,
+  3.0,
+  -4.0,
+  2.0,
+  0.0,
+  0.0,
+  4.0,
+  3.30007,
+  3.25587,
+  2.0,
+  -5.0,
+  2.0,
+  1.0,
+  0.0,
+  5.0,
+  3.25587
+ ],
+ "mean": [
+  12.15058,
+  9.34453,
+  84.1119,
+  26.8369,
+  8.33065,
+  3.14649,
+  -5.10383,
+  2.78175,
+  2.77159,
+  3.22465,
+  4.17137,
+  -4.11593,
+  2.3004,
+  0.46875,
+  0.13911,
+  3.9254,
+  3.21656,
+  3.13806,
+  3.24798,
+  -5.04839,
+  2.18044,
+  0.53024,
+  0.20363,
+  5.08871,
+  3.12473
+ ],
+ "scale": [
+  2.97547,
+  3.04541,
+  11.17552,
+  33.04003,
+  5.02329,
+  2.80427,
+  2.89332,
+  1.17935,
+  0.57385,
+  0.3634,
+  3.42442,
+  2.65709,
+  2.21124,
+  0.49902,
+  0.34606,
+  1.66695,
+  0.36961,
+  0.44194,
+  3.1094,
+  3.05357,
+  2.2515,
+  0.49908,
+  0.4027,
+  1.94485,
+  0.4475
+ ],
+ "coef_standardised": [
+  -0.60343,
+  0.24209,
+  1.45213,
+  -0.03273,
+  -0.01742,
+  0.3192,
+  0.05122,
+  -0.0934,
+  -0.15993,
+  0.75126,
+  -0.90936,
+  0.30015,
+  0.20353,
+  -0.08576,
+  -0.11173,
+  0.06802,
+  0.6171,
+  -2.04723,
+  -0.5204,
+  0.28815,
+  -0.19625,
+  0.50074,
+  0.40827,
+  0.84544,
+  -0.71285
+ ],
+ "intercept": -3.57494,
+ "thresholds": {
+  "watch": 0.28,
+  "likely": 0.6
+ },
+ "metrics": {
+  "source": "round 3, pooled two-way leave-one-airport-out on winters 2024-25 and 2025-26 (out-of-sample); CIs from a stationary block bootstrap over dates (mean block 5 days, 2000 draws)",
+  "n": 992,
+  "fog": 200,
+  "POD@Watch": 0.82,
+  "POD@Watch_ci95": [
+   0.73,
+   0.88
+  ],
+  "FAR@Watch": 0.367,
+  "FAR@Watch_ci95": [
+   0.29,
+   0.45
+  ],
+  "CSI@Watch": 0.556,
+  "CSI@Watch_ci95": [
+   0.471,
+   0.623
+  ],
+  "POD@Likely": 0.6,
+  "POD@Likely_ci95": [
+   0.506,
+   0.672
+  ],
+  "FAR@Likely": 0.167,
+  "FAR@Likely_ci95": [
+   0.098,
+   0.247
+  ],
+  "CSI@Likely": 0.536,
+  "CSI@Likely_ci95": [
+   0.449,
+   0.6
+  ],
+  "Brier": 0.079,
+  "Brier_ci95": [
+   0.055,
+   0.104
+  ],
+  "cal_intercept": -0.094,
+  "cal_intercept_ci95": [
+   -0.447,
+   0.266
+  ],
+  "cal_slope": 0.847,
+  "cal_slope_ci95": [
+   0.726,
+   1.013
+  ],
+  "REV@Watch": 0.635,
+  "REV@Watch_ci95": [
+   0.519,
+   0.706
+  ],
+  "REV@Likely": 0.42,
+  "REV@Likely_ci95": [
+   0.281,
+   0.511
+  ],
+  "AUC": 0.933,
+  "REV_note": "REV@Watch for a user with cost/loss 0.28, REV@Likely for cost/loss 0.60",
+  "live_holdout_2026_27": {
+   "period": "nights 15 Nov - 19 Dec 2026 at the training airports that have a holdout forecast (VIAR,VIDP,VILK), not used in training",
+   "n": 105,
+   "fog": 19,
+   "hits@Watch": 10,
+   "misses@Watch": 9,
+   "false_alarms@Watch": 1,
+   "hits@Likely": 7,
+   "false_alarms@Likely": 0,
+   "Brier": 0.081,
+   "AUC": 0.938
+  }
+ },
+ "how_to_score": "x=(value or impute_median); z=(x-mean)/scale; p=1/(1+exp(-(intercept+sum(coef*z))))",
+ "created": "2026-12-19",
+ "l2_C": 1.0
+}

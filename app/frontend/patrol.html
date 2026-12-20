@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Kohra Desk · Patrol report</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111'/%3E%3Crect x='2' y='6' width='12' height='4' fill='%23ffb000'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="config.example.js"></script>
+  <script src="config.js"></script>
+  <script type="module" src="js/patrol.js"></script>
+</head>
+<body class="page-patrol">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div><h1 data-i18n="app_title">Kohra Desk</h1><p class="brand-sub" data-i18n="patrol_title">Patrol fog report</p></div>
+    </div>
+    <nav class="nav" aria-label="Pages">
+      <a href="index.html" data-i18n="nav_control">Control room</a>
+      <a href="patrol.html" aria-current="page" data-i18n="nav_patrol">Patrol report</a>
+      <a href="scorecard.html" data-i18n="nav_scorecard">Scorecard</a>
+    </nav>
+    <div class="status-strip">
+      <span id="mode-badge" class="badge"></span>
+      <button type="button" id="lang" class="btn btn-small" data-i18n="lang_toggle" data-i18n-attr="aria-label:lang_toggle_label">हिंदी</button>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <h2 data-i18n="patrol_title">Patrol fog report</h2>
+    <p id="demo-note" class="notice small" hidden data-i18n="patrol_demo"></p>
+    <div id="auth-area" class="auth-area" style="margin:0.5rem 0"></div>
+    <form id="patrol-form" class="patrol-form" novalidate>
+      <label class="field"><span class="label" data-i18n="patrol_stretch">Stretch</span>
+        <select id="stretch" name="stretch_id" required></select>
+      </label>
+
+      <fieldset>
+        <legend data-i18n="patrol_vis">Visibility (metres)</legend>
+        <div class="quick" role="group" aria-label="Quick visibility">
+          <button type="button" class="btn" data-vis="25">25</button>
+          <button type="button" class="btn" data-vis="50">50</button>
+          <button type="button" class="btn" data-vis="75">75</button>
+          <button type="button" class="btn" data-vis="100">100</button>
+          <button type="button" class="btn" data-vis="150">150</button>
+          <button type="button" class="btn" data-vis="200">200</button>
+        </div>
+        <input id="vis" name="visibility_m" type="number" inputmode="numeric" min="0" max="5000" step="5" required data-i18n-attr="aria-label:patrol_vis">
+      </fieldset>
+
+      <fieldset>
+        <legend data-i18n="patrol_road">Road surface</legend>
+        <div class="seg" role="group">
+          <button type="button" class="btn" data-road="dry" aria-pressed="true" data-i18n="road_dry">dry</button>
+          <button type="button" class="btn" data-road="wet" aria-pressed="false" data-i18n="road_wet">wet</button>
+        </div>
+      </fieldset>
+
+      <button type="button" id="queue" class="queue-toggle" aria-pressed="false">
+        <span data-i18n="patrol_queue">Stopped traffic / queue ahead</span><br>
+        <span id="queue-state" class="small" data-i18n="patrol_queue_off">No queue</span>
+      </button>
+
+      <label class="field"><span class="label" data-i18n="patrol_reporter">Reporter</span>
+        <input id="reporter" name="reporter" autocomplete="name" placeholder="Patrol 7" required>
+      </label>
+      <label class="field"><span class="label" data-i18n="patrol_note">Note (optional)</span>
+        <input id="note" name="note" maxlength="200" placeholder="km 127">
+      </label>
+      <p id="form-error" class="form-error" role="alert"></p>
+      <button type="submit" class="btn btn-primary submit-big" data-i18n="patrol_submit">Send report</button>
+    </form>
+    <section id="result" class="result-box" hidden aria-live="polite" style="margin-top:1rem"></section>
+  </main>
+</body>
+</html>

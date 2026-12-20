@@ -1,0 +1,90 @@
+ran 18:00 R compact (round-1 reference)
+ran 18:00 R + neighbours
+ran 18:00 R + aerosol (CAMS PM2.5, AOD, METAR HZ/FU)
+ran 18:00 R + neighbours + aerosol
+ran 22:00 update: R + 22:00 METAR
+ran 22:00 update: R + 22:00 METAR + neighbours
+ran 18:00 R compact, target 01-10 (reference for 00:00)
+ran 00:00 update: R + 00:00 METAR
+ran 00:00 update: R + 00:00 METAR + neighbours
+ran 00:00 update: R + 22:00 + 00:00 METAR (night trajectory)
+                                                     exp   n  fog  POD@Watch  FAR@Watch  CSI@Watch  CSI@Watch_lo  CSI@Watch_hi  POD@Likely  FAR@Likely  CSI@Likely  POD@CSIopt  FAR@CSIopt  CSI@CSIopt  CSIopt_thr_mean  Brier   AUC
+                     18:00 R compact (round-1 reference) 995  201      0.816      0.416      0.516         0.460         0.570       0.418       0.317       0.350       0.786       0.406       0.511            0.321  0.097 0.909
+                                    18:00 R + neighbours 995  201      0.786      0.392      0.521         0.460         0.579       0.428       0.289       0.364       0.786       0.413       0.506            0.283  0.097 0.909
+        18:00 R + aerosol (CAMS PM2.5, AOD, METAR HZ/FU) 995  201      0.806      0.426      0.505         0.443         0.561       0.433       0.341       0.354       0.751       0.394       0.505            0.343  0.100 0.904
+                          18:00 R + neighbours + aerosol 995  201      0.761      0.393      0.510         0.452         0.568       0.413       0.331       0.343       0.781       0.401       0.513            0.310  0.101 0.903
+                           22:00 update: R + 22:00 METAR 995  201      0.806      0.419      0.509         0.453         0.563       0.478       0.294       0.398       0.766       0.403       0.505            0.342  0.095 0.914
+              22:00 update: R + 22:00 METAR + neighbours 995  201      0.801      0.397      0.524         0.465         0.578       0.498       0.286       0.415       0.781       0.389       0.522            0.324  0.094 0.915
+     18:00 R compact, target 01-10 (reference for 00:00) 992  200      0.815      0.416      0.516         0.456         0.571       0.420       0.311       0.353       0.770       0.384       0.520            0.339  0.097 0.909
+                           00:00 update: R + 00:00 METAR 992  200      0.810      0.386      0.536         0.481         0.589       0.590       0.192       0.518       0.720       0.327       0.533            0.422  0.079 0.934
+              00:00 update: R + 00:00 METAR + neighbours 992  200      0.770      0.396      0.512         0.451         0.569       0.575       0.228       0.491       0.735       0.341       0.533            0.366  0.088 0.922
+00:00 update: R + 22:00 + 00:00 METAR (night trajectory) 992  200      0.820      0.367      0.556         0.496         0.613       0.600       0.167       0.536       0.710       0.314       0.536            0.406  0.079 0.933
+                                                     exp  n_fog_already  n_fog_new_onset  POD@Watch_new_onset  ref18_POD@Watch_new_onset  POD@Likely_new_onset  ref18_POD@Likely_new_onset
+                     18:00 R compact (round-1 reference)            NaN              NaN                  NaN                        NaN                   NaN                         NaN
+                                    18:00 R + neighbours            NaN              NaN                  NaN                        NaN                   NaN                         NaN
+        18:00 R + aerosol (CAMS PM2.5, AOD, METAR HZ/FU)            NaN              NaN                  NaN                        NaN                   NaN                         NaN
+                          18:00 R + neighbours + aerosol            NaN              NaN                  NaN                        NaN                   NaN                         NaN
+                           22:00 update: R + 22:00 METAR           36.0            165.0                0.770                      0.782                 0.388                       0.327
+              22:00 update: R + 22:00 METAR + neighbours           36.0            165.0                0.776                      0.782                 0.418                       0.327
+     18:00 R compact, target 01-10 (reference for 00:00)            NaN              NaN                  NaN                        NaN                   NaN                         NaN
+                           00:00 update: R + 00:00 METAR           65.0            135.0                0.719                      0.763                 0.400                       0.289
+              00:00 update: R + 00:00 METAR + neighbours           65.0            135.0                0.667                      0.763                 0.378                       0.289
+00:00 update: R + 22:00 + 00:00 METAR (night trajectory)           65.0            135.0                0.733                      0.763                 0.444                       0.289
+                                                     exp                                                  vs   n  dCSI@Watch  dCSI@Watch_lo  dCSI@Watch_hi  dFAR@Watch  dFAR@Watch_lo  dFAR@Watch_hi  dPOD@Watch  dPOD@Watch_lo  dPOD@Watch_hi  dCSI@Likely  dCSI@Likely_lo  dCSI@Likely_hi  dCSI@CSIopt  dCSI@CSIopt_lo  dCSI@CSIopt_hi  dBrier  dBrier_lo  dBrier_hi
+                                    18:00 R + neighbours                 18:00 R compact (round-1 reference) 995       0.006         -0.027          0.036      -0.024         -0.050          0.002      -0.030         -0.074          0.010        0.014          -0.042           0.064       -0.005          -0.035           0.023   0.001     -0.003      0.005
+        18:00 R + aerosol (CAMS PM2.5, AOD, METAR HZ/FU)                 18:00 R compact (round-1 reference) 995      -0.011         -0.034          0.012       0.009         -0.011          0.029      -0.010         -0.041          0.021        0.004          -0.035           0.042       -0.006          -0.033           0.021   0.003     -0.000      0.006
+                          18:00 R + neighbours + aerosol                 18:00 R compact (round-1 reference) 995      -0.006         -0.037          0.024      -0.024         -0.048          0.003      -0.055         -0.097         -0.014       -0.007          -0.064           0.050        0.002          -0.031           0.036   0.004     -0.001      0.009
+                           22:00 update: R + 22:00 METAR                 18:00 R compact (round-1 reference) 995      -0.006         -0.042          0.033       0.003         -0.030          0.035      -0.010         -0.057          0.039        0.048          -0.007           0.107       -0.006          -0.051           0.043  -0.002     -0.009      0.005
+              22:00 update: R + 22:00 METAR + neighbours                 18:00 R compact (round-1 reference) 995       0.009         -0.032          0.050      -0.019         -0.053          0.015      -0.015         -0.070          0.036        0.065          -0.004           0.130        0.010          -0.035           0.055  -0.002     -0.010      0.005
+                           00:00 update: R + 00:00 METAR 18:00 R compact, target 01-10 (reference for 00:00) 992       0.021         -0.027          0.066      -0.029         -0.069          0.011      -0.005         -0.064          0.053        0.165           0.101           0.226        0.013          -0.046           0.071  -0.018     -0.027     -0.009
+              00:00 update: R + 00:00 METAR + neighbours 18:00 R compact, target 01-10 (reference for 00:00) 992      -0.004         -0.052          0.043      -0.020         -0.064          0.027      -0.045         -0.102          0.014        0.139           0.072           0.201        0.012          -0.040           0.066  -0.009     -0.018      0.001
+00:00 update: R + 22:00 + 00:00 METAR (night trajectory) 18:00 R compact, target 01-10 (reference for 00:00) 992       0.040         -0.008          0.086      -0.049         -0.088         -0.007       0.005         -0.056          0.061        0.183           0.110           0.257        0.016          -0.045           0.075  -0.018     -0.027     -0.009
+                                                     exp airport  fog   POD   FAR   CSI   ETS
+                     18:00 R compact (round-1 reference)    VIDP   41 0.829 0.370 0.557 0.450
+                                    18:00 R + neighbours    VIDP   41 0.829 0.306 0.607 0.513
+        18:00 R + aerosol (CAMS PM2.5, AOD, METAR HZ/FU)    VIDP   41 0.854 0.407 0.538 0.423
+                          18:00 R + neighbours + aerosol    VIDP   41 0.780 0.333 0.561 0.461
+                           22:00 update: R + 22:00 METAR    VIDP   41 0.756 0.311 0.564 0.468
+              22:00 update: R + 22:00 METAR + neighbours    VIDP   41 0.780 0.319 0.571 0.474
+     18:00 R compact, target 01-10 (reference for 00:00)    VIDP   41 0.829 0.370 0.557 0.450
+                           00:00 update: R + 00:00 METAR    VIDP   41 0.780 0.256 0.615 0.530
+              00:00 update: R + 00:00 METAR + neighbours    VIDP   41 0.659 0.270 0.529 0.440
+00:00 update: R + 22:00 + 00:00 METAR (night trajectory)    VIDP   41 0.805 0.233 0.647 0.566
+                                                     exp test_winter  fog  POD@W  FAR@W  CSI@W  POD@L  FAR@L  CSI@L  Brier
+                     18:00 R compact (round-1 reference)     2024-25   88  0.727  0.418  0.478  0.295  0.278  0.265  0.087
+                     18:00 R compact (round-1 reference)     2025-26  113  0.885  0.415  0.543  0.513  0.333  0.408  0.106
+                                    18:00 R + neighbours     2024-25   88  0.716  0.388  0.492  0.341  0.167  0.319  0.086
+                                    18:00 R + neighbours     2025-26  113  0.841  0.395  0.543  0.496  0.341  0.394  0.109
+        18:00 R + aerosol (CAMS PM2.5, AOD, METAR HZ/FU)     2024-25   88  0.705  0.415  0.470  0.318  0.317  0.277  0.092
+        18:00 R + aerosol (CAMS PM2.5, AOD, METAR HZ/FU)     2025-26  113  0.885  0.432  0.529  0.522  0.352  0.407  0.107
+                          18:00 R + neighbours + aerosol     2024-25   88  0.659  0.383  0.468  0.307  0.250  0.278  0.090
+                          18:00 R + neighbours + aerosol     2025-26  113  0.841  0.399  0.540  0.496  0.364  0.386  0.111
+                           22:00 update: R + 22:00 METAR     2024-25   88  0.716  0.411  0.477  0.386  0.277  0.337  0.090
+                           22:00 update: R + 22:00 METAR     2025-26  113  0.876  0.424  0.532  0.549  0.303  0.443  0.099
+              22:00 update: R + 22:00 METAR + neighbours     2024-25   88  0.693  0.371  0.492  0.352  0.225  0.320  0.090
+              22:00 update: R + 22:00 METAR + neighbours     2025-26  113  0.885  0.412  0.546  0.611  0.310  0.479  0.099
+     18:00 R compact, target 01-10 (reference for 00:00)     2024-25   88  0.727  0.407  0.485  0.295  0.257  0.268  0.088
+     18:00 R compact, target 01-10 (reference for 00:00)     2025-26  112  0.884  0.421  0.538  0.518  0.333  0.411  0.105
+                           00:00 update: R + 00:00 METAR     2024-25   88  0.727  0.373  0.508  0.523  0.164  0.474  0.074
+                           00:00 update: R + 00:00 METAR     2025-26  112  0.875  0.395  0.557  0.643  0.209  0.550  0.084
+              00:00 update: R + 00:00 METAR + neighbours     2024-25   88  0.670  0.385  0.472  0.500  0.200  0.444  0.081
+              00:00 update: R + 00:00 METAR + neighbours     2025-26  112  0.848  0.403  0.540  0.634  0.245  0.526  0.094
+00:00 update: R + 22:00 + 00:00 METAR (night trajectory)     2024-25   88  0.761  0.337  0.549  0.523  0.164  0.474  0.076
+00:00 update: R + 22:00 + 00:00 METAR (night trajectory)     2025-26  112  0.866  0.386  0.561  0.661  0.169  0.583  0.082
+                                                     exp  nights  regional_fog  reg_POD  reg_FAR  reg_CSI  reg_CSI_lo  reg_CSI_hi  station_POD  station_FAR  station_CSI
+                     18:00 R compact (round-1 reference)     120            48    0.875    0.192    0.724       0.600       0.833        0.824        0.317        0.596
+                                    18:00 R + neighbours     120            48    0.854    0.196    0.707       0.582       0.825        0.809        0.295        0.604
+        18:00 R + aerosol (CAMS PM2.5, AOD, METAR HZ/FU)     120            48    0.896    0.204    0.729       0.610       0.839        0.838        0.345        0.582
+                          18:00 R + neighbours + aerosol     120            48    0.854    0.196    0.707       0.586       0.820        0.809        0.295        0.604
+                           22:00 update: R + 22:00 METAR     120            48    0.854    0.268    0.651       0.527       0.771        0.735        0.383        0.505
+              22:00 update: R + 22:00 METAR + neighbours     120            48    0.854    0.281    0.641       0.525       0.759        0.779        0.376        0.530
+     18:00 R compact, target 01-10 (reference for 00:00)     120            48    0.875    0.192    0.724       0.603       0.839        0.824        0.317        0.596
+                           00:00 update: R + 00:00 METAR     120            48    0.875    0.208    0.712       0.590       0.825        0.794        0.316        0.581
+              00:00 update: R + 00:00 METAR + neighbours     120            48    0.792    0.224    0.644       0.519       0.767        0.721        0.319        0.538
+00:00 update: R + 22:00 + 00:00 METAR (night trajectory)     120            48    0.875    0.222    0.700       0.578       0.810        0.809        0.304        0.598
+wrote model_1800.json {'watch': 0.28, 'likely': 0.6, 'csi_optimal_oof': 0.38}
+  coefs: [('prev_bm_RH', 1.85905), ('prev_bm_T', -0.77894), ('o18_dpd', -0.70999), ('prev_logvis', -0.44565), ('prev_bm_Td', 0.34327), ('o_dpd_trend3h', -0.15612), ('o18_vis_km', -0.1543), ('o18_wind', -0.12181)]
+wrote model_2200.json {'watch': 0.28, 'likely': 0.6, 'csi_optimal_oof': 0.4}
+  coefs: [('prev_bm_RH', 1.56446), ('o22_dpd', -1.06695), ('o22_cool', 0.74665), ('prev_bm_T', -0.63414), ('o18_dpd', -0.57656), ('o22_logvis', -0.36768), ('prev_bm_Td', 0.27983), ('o22_dpd_tr', 0.26087)]
+wrote model_0000.json {'watch': 0.28, 'likely': 0.6, 'csi_optimal_oof': 0.44}
+  coefs: [('o00_logvis', -2.04723), ('prev_bm_RH', 1.45213), ('o22_dpd', -0.90936), ('o00_cool', 0.84544), ('o22_logvis', 0.75126), ('o00_minlogvis', -0.71285), ('o22_minlogvis', 0.6171), ('prev_bm_T', -0.60343)]

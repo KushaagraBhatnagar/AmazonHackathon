@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Kohra Desk · Scorecard</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111'/%3E%3Crect x='2' y='6' width='12' height='4' fill='%23ffb000'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="config.example.js"></script>
+  <script src="config.js"></script>
+  <script type="module" src="js/scorecard.js"></script>
+</head>
+<body class="page-score">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div><h1 data-i18n="app_title">Kohra Desk</h1><p class="brand-sub" data-i18n="score_title">Season scorecard</p></div>
+    </div>
+    <nav class="nav" aria-label="Pages">
+      <a href="index.html" data-i18n="nav_control">Control room</a>
+      <a href="patrol.html" data-i18n="nav_patrol">Patrol report</a>
+      <a href="scorecard.html" aria-current="page" data-i18n="nav_scorecard">Scorecard</a>
+    </nav>
+    <div class="status-strip">
+      <span id="mode-badge" class="badge"></span>
+      <button type="button" id="lang" class="btn btn-small" data-i18n="lang_toggle" data-i18n-attr="aria-label:lang_toggle_label">हिंदी</button>
+    </div>
+  </header>
+  <p id="sample-banner" class="sample-banner" hidden data-i18n="sample_banner_score"></p>
+  <main id="main" class="wrap score-panels">
+    <p class="honesty" data-i18n="score_honesty"></p>
+    <section class="panel" aria-labelledby="totals-h">
+      <h2 id="totals-h"><span data-i18n="score_title">Season scorecard</span> <span id="season" class="muted"></span></h2>
+      <div id="totals" aria-busy="true"><p class="muted" data-i18n="loading">Loading…</p></div>
+      <p class="small muted"><span data-i18n="alert_watch_note"></span> <span id="updated"></span></p>
+    </section>
+    <section class="panel" aria-labelledby="nights-h">
+      <h2 id="nights-h" data-i18n="score_nights">Night by night</h2>
+      <div id="nights"></div>
+    </section>
+  </main>
+</body>
+</html>
