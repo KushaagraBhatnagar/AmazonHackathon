@@ -27,6 +27,13 @@ const FORMAT = {
   SCORECARD_UPDATED: (d) => [d.night],
 };
 
+/** Plain name for an event type; unknown types are shown as they are. */
+export function auditType(type) {
+  const key = `audit_type_${type}`;
+  const label = t(key);
+  return label === key ? type : label;
+}
+
 export function auditDetail(event) {
   const d = event.detail;
   if (!d) return "";

@@ -3,43 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0d2847">
   <title>Kohra Desk · Scorecard</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111'/%3E%3Crect x='2' y='6' width='12' height='4' fill='%23ffb000'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='4' fill='%23143a66'/%3E%3Cpath d='M19 8h10l9 32H10z' fill='%23fff'/%3E%3Cpath d='M6 20h36M6 28h36' stroke='%23ffb424' stroke-width='3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/styles.css">
   <script src="config.example.js"></script>
   <script src="config.js"></script>
+  <script type="module" src="js/page.js"></script>
   <script type="module" src="js/scorecard.js"></script>
 </head>
 <body class="page-score">
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <div><h1 data-i18n="app_title">Kohra Desk</h1><p class="brand-sub" data-i18n="score_title">Season scorecard</p></div>
+  <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+  <div class="utility">
+    <div class="inner">
+      <p data-i18n="prototype_note">Hackathon prototype. Not an official government website.</p>
+      <div class="utility-tools">
+        <div role="group" data-i18n-attr="aria-label:text_size" aria-label="Text size">
+          <button type="button" data-textsize="small" data-i18n-attr="aria-label:text_small">A−</button><button type="button" data-textsize="normal" data-i18n-attr="aria-label:text_normal">A</button><button type="button" data-textsize="large" data-i18n-attr="aria-label:text_large">A+</button>
+        </div>
+        <button type="button" id="lang" data-i18n="lang_toggle" data-i18n-attr="aria-label:lang_toggle_label">हिंदी</button>
+      </div>
     </div>
-    <nav class="nav" aria-label="Pages">
+  </div>
+  <header class="masthead">
+    <div class="inner">
+      <a class="brand" href="index.html">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="4" fill="#143a66"/><path d="M19 11h10l9 29H10z" fill="#fff"/><path d="M24 14v5M24 23v6M24 33v7" stroke="#143a66" stroke-width="2.5"/><path d="M6 19h36M6 26h36" stroke="#143a66" stroke-width="3"/><path d="M8 19h32M8 26h32" stroke="#ffb424" stroke-width="2"/></svg>
+        <span><span class="brand-name" data-i18n="app_title">Kohra Desk</span><br><span class="brand-sub" data-i18n="app_sub">Yamuna Expressway fog control room</span></span>
+      </a>
+      
+    </div>
+  </header>
+  <nav class="nav" data-i18n-attr="aria-label:nav_label" aria-label="Pages">
+    <div class="inner">
       <a href="index.html" data-i18n="nav_control">Control room</a>
       <a href="patrol.html" data-i18n="nav_patrol">Patrol report</a>
       <a href="scorecard.html" aria-current="page" data-i18n="nav_scorecard">Scorecard</a>
-    </nav>
-    <div class="status-strip">
-      <span id="mode-badge" class="badge"></span>
-      <button type="button" id="lang" class="btn btn-small" data-i18n="lang_toggle" data-i18n-attr="aria-label:lang_toggle_label">हिंदी</button>
     </div>
-  </header>
-  <p id="sample-banner" class="sample-banner" hidden data-i18n="sample_banner_score"></p>
-  <main id="main" class="wrap score-panels">
-    <p class="honesty" data-i18n="score_honesty"></p>
+  </nav>
+
+  <main id="main" class="inner wrap score-panels">
+    <h1 class="page-title"><span data-i18n="score_title">Season scorecard</span> <span id="season"></span></h1>
+    <p id="sample-banner" class="sample-banner" hidden data-i18n="sample_banner_score"></p>
+    <p class="honesty"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5v.01"/></svg><span data-i18n="score_honesty"></span></p>
     <section class="panel" aria-labelledby="totals-h">
-      <h2 id="totals-h"><span data-i18n="score_title">Season scorecard</span> <span id="season" class="muted"></span></h2>
+      <h2 id="totals-h" data-i18n="score_totals">Results by forecast run</h2>
       <div id="totals" aria-busy="true"><p class="muted" data-i18n="loading">Loading…</p></div>
-      <p class="small muted"><span data-i18n="alert_watch_note"></span> <span id="updated"></span></p>
+      <p class="small muted"><span data-i18n="alert_watch_note"></span> <span id="updated"></span> <span data-i18n="mode_label">Data</span>: <span id="mode-badge" class="badge"></span></p>
     </section>
     <section class="panel" aria-labelledby="nights-h">
       <h2 id="nights-h" data-i18n="score_nights">Night by night</h2>
       <div id="nights"></div>
     </section>
   </main>
+
+  <footer class="footer">
+    <div class="inner">
+      <p data-i18n="footer_sources">Airport reports: aviationweather.gov and Iowa Environmental Mesonet. Weather forecast: Open-Meteo.</p>
+      <p data-i18n="footer_note">Built by Team SoftCorner for Winter Hacks 2026. Not affiliated with any road authority or government body.</p>
+      
+    </div>
+  </footer>
 </body>
 </html>

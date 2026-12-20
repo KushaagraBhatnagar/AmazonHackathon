@@ -45,8 +45,12 @@ export function todayIst() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 }
 
+/** A model probability as a percentage. It is never shown as 0% or 100%: the model is not that certain. */
 export function fmtP(p) {
-  return typeof p === "number" ? p.toFixed(2) : "–";
+  if (typeof p !== "number") return "–";
+  if (p >= 0.995) return ">99%";
+  if (p < 0.005) return "<1%";
+  return `${Math.round(p * 100)}%`;
 }
 
 export function fmtNum(n, digits = 2) {

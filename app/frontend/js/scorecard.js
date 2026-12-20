@@ -27,7 +27,7 @@ function render() {
     return;
   }
   if (!data) return;
-  $("season").textContent = data.season ? `· ${data.season}` : "";
+  $("season").textContent = data.season ? data.season : "";
   $("updated").textContent = data.updated_at ? t("updated", { time: istDateTime(data.updated_at) }) : "";
   const totals = data.totals || {};
   const runs = RUN_ORDER.filter((r) => totals[r] && Object.keys(totals[r]).length);
@@ -35,11 +35,11 @@ function render() {
     <caption class="visually-hidden">${esc(t("score_title"))}</caption>
     <thead><tr>
       <th scope="col">${esc(t("score_run"))}</th>
-      <th scope="col">${esc(t("score_hits"))}</th><th scope="col">${esc(t("score_misses"))}</th>
-      <th scope="col">${esc(t("score_fa"))}</th><th scope="col">${esc(t("score_cn"))}</th>
-      <th scope="col"><abbr title="${esc(t("score_pod_t"))}">${esc(t("score_pod"))}</abbr></th>
-      <th scope="col"><abbr title="${esc(t("score_far_t"))}">${esc(t("score_far"))}</abbr></th>
-      <th scope="col"><abbr title="${esc(t("score_csi_t"))}">${esc(t("score_csi"))}</abbr></th>
+      <th scope="col" class="num">${esc(t("score_hits"))}</th><th scope="col" class="num">${esc(t("score_misses"))}</th>
+      <th scope="col" class="num">${esc(t("score_fa"))}</th><th scope="col" class="num">${esc(t("score_cn"))}</th>
+      <th scope="col" class="num"><abbr title="${esc(t("score_pod_t"))}">${esc(t("score_pod"))}</abbr></th>
+      <th scope="col" class="num"><abbr title="${esc(t("score_far_t"))}">${esc(t("score_far"))}</abbr></th>
+      <th scope="col" class="num"><abbr title="${esc(t("score_csi_t"))}">${esc(t("score_csi"))}</abbr></th>
     </tr></thead>
     <tbody>${runs
       .map((r) => {
@@ -56,7 +56,7 @@ function render() {
   $("nights").innerHTML = `<div class="table-wrap"><table class="score-table">
     <thead><tr>
       <th scope="col">${esc(t("score_night"))}</th><th scope="col">${esc(t("score_station"))}</th>
-      <th scope="col">${esc(t("score_minvis"))}</th><th scope="col">${esc(t("score_dense"))}</th>
+      <th scope="col" class="num">${esc(t("score_minvis"))}</th><th scope="col">${esc(t("score_dense"))}</th>
       ${RUN_ORDER.map((r) => `<th scope="col">${esc(t("run_" + r))}</th>`).join("")}
       <th scope="col">${esc(t("score_outcome"))}</th>
     </tr></thead>

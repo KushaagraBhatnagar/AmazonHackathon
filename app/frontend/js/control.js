@@ -1,11 +1,12 @@
 // Control-room screen: plan for the night, selected-stretch details, live proposals and approvals.
-import { config, liveAvailable, startInDemo } from "./settings.js";
+import { liveAvailable, startInDemo } from "./settings.js";
 import { t, pick, applyI18n, toggleLang, getLang } from "./i18n.js";
 import { esc, istTime, istDateTime, nightLabel, fmtP, RUN_ORDER, runLabel } from "./util.js";
 import { STRETCHES, stretchById, corridorIndex } from "./stretches.js";
 import { reasonFor, speedsFor, signFor, CAP_CAR, CAP_HEAVY } from "./rules.js";
 import { signHtml } from "./sign.js";
-import { auditDetail } from "./audit.js";
+import { icon } from "./icons.js";
+import { auditDetail, auditType } from "./audit.js";
 import { corridorSvg } from "./corridor.js";
 import { api, AuthRequired } from "./api.js";
 import { currentUser } from "./auth.js";
@@ -66,9 +67,9 @@ function currentFor(st) {
 }
 
 function levelBadge(level, p) {
-  return `<span class="lvl lvl-${esc(level)}"><span class="lvl-dot" aria-hidden="true"></span>${esc(t("level_" + level))}${
-    typeof p === "number" ? ` <span class="lvl-p">${fmtP(p)}</span>` : ""
-  }</span>`;
+  return `<span class="lvl lvl-${esc(level)}"><span class="lvl-dot" aria-hidden="true"></span>${esc(t("level_" + level))}</span>${
+    typeof p === "number" ? ` <span class="lvl-p">${esc(fmtP(p))}</span>` : ""
+  }`;
 }
 
 function historyText(runs) {
@@ -77,7 +78,7 @@ function historyText(runs) {
       const lvl = displayLevel(r, runs.slice(0, i));
       return `<span class="hist-step"><span class="hist-run">${runLabel(r.run)}</span> <span class="lvl-text-${lvl}">${esc(
         t("level_" + lvl)
-      )}</span> ${fmtP(r.p)}</span>`;
+      )}</span> ${esc(fmtP(r.p))}</span>`;
     })
     .join(' <span class="hist-arrow" aria-label="then">→</span> ');
 }
@@ -92,7 +93,7 @@ function renderHeader() {
   $("runs").innerHTML = RUN_ORDER.map((r) => {
     const done = runsDone.has(r);
     return `<span class="run-chip ${done ? "is-done" : ""}" title="${esc(t(done ? "run_done" : "run_waiting"))}">${
-      done ? "✓" : "○"
+      icon(done ? "check" : "wait")
     } ${esc(t("run_" + r))}<span class="visually-hidden">: ${esc(t(done ? "run_done" : "run_waiting"))}</span></span>`;
   }).join("");
 
@@ -101,9 +102,7 @@ function renderHeader() {
     const age = fs.latest_obs_age_min;
     // The server judges freshness per airport (Delhi reports every 30 min, Agra hourly).
     const stale = Boolean(fs.stale);
-    $("feed").innerHTML = `<span class="badge ${stale ? "badge-bad" : "badge-ok"}">${esc(String(fs.source || "?").toUpperCase())} · ${
-      stale ? esc(t("feed_stale")) : esc(t("feed_ok"))
-    }</span> <span class="small">${typeof age === "number" ? esc(t("feed_age", { age })) : ""}</span>`;
+    $("feed").innerHTML = `<span class="badge ${stale ? "badge-bad" : "badge-ok"}">${stale ? esc(t("feed_stale")) : esc(t("feed_ok"))}</span> <span class="small">${typeof age === "number" ? esc(t("feed_age", { age })) : ""}</span>`;
   } else {
     $("feed").innerHTML = `<span class="badge">${esc(t("feed_none"))}</span>`;
   }
@@ -131,6 +130,7 @@ function renderReplayBar() {
     b.disabled = !stepEnabled || state.playing;
     b.setAttribute("aria-pressed", String((state.step || "0000") === b.dataset.step));
   });
+  $("step-group").hidden = state.live;
   $("step-play").disabled = !stepEnabled || state.playing;
   $("reset").hidden = state.live;
   const replay = state.replays.find((r) => r.night === state.source);
@@ -172,14 +172,14 @@ function renderPlan() {
           <span class="row-name">${esc(name)}</span><span class="row-km">km ${s.km_from}–${s.km_to} · ${esc(st.station || s.station)}</span>
         </button>
       </th>
-      <td>${levelBadge(level, cur ? cur.p : undefined)}</td>
+      <td class="chance">${levelBadge(level, cur ? cur.p : undefined)}</td>
       <td class="hist">${runs.length ? historyText(runs) : "–"}</td>
       <td class="tags">${stretchTags(st, cur)}</td>
     </tr>`;
   });
   box.innerHTML = `<div class="table-wrap"><table class="plan-table">
     <caption class="visually-hidden">${esc(t("plan_title"))}</caption>
-    <thead><tr><th scope="col">${esc(t("col_stretch"))}</th><th scope="col">${esc(t("col_level"))} · p</th>
+    <thead><tr><th scope="col">${esc(t("col_stretch"))}</th><th scope="col">${esc(t("col_level"))}</th>
     <th scope="col">${esc(t("col_history"))}</th><th scope="col">${esc(t("col_tags"))}</th></tr></thead>
     <tbody>${rows.join("")}</tbody></table></div>`;
 }
@@ -220,7 +220,7 @@ function renderSelected() {
         .map((r) => {
           const up = r.direction === "raises";
           const val = r.value !== undefined && r.value !== null ? ` <span class="muted">(${esc(r.value)}${r.unit ? " " + esc(r.unit) : ""})</span>` : "";
-          return `<li class="${up ? "r-up" : "r-down"}"><span class="r-arrow" aria-hidden="true">${up ? "▲" : "▼"}</span>
+          return `<li class="${up ? "r-up" : "r-down"}"><span class="r-arrow" aria-hidden="true">${icon(up ? "up" : "down")}</span>
             <span>${esc(pick(r, "label") || r.feature)}${val}</span>
             <span class="r-dir">${esc(t(up ? "raises" : "lowers"))}</span></li>`;
         })
@@ -237,25 +237,25 @@ function renderSelected() {
   }
   const draftHtml = draft
     ? `<div class="speeds">
-        <div class="speed"><span class="speed-label">${esc(t("cars"))}</span><span class="speed-num">${esc(draft.speed_car)}</span><span class="speed-unit">${esc(t("kmh"))}</span><span class="speed-cap">cap ${CAP_CAR}</span></div>
-        <div class="speed"><span class="speed-label">${esc(t("heavy"))}</span><span class="speed-num">${esc(draft.speed_heavy)}</span><span class="speed-unit">${esc(t("kmh"))}</span><span class="speed-cap">cap ${CAP_HEAVY}</span></div>
+        <div class="speed"><span class="speed-label">${esc(t("cars"))}</span><span class="speed-num">${esc(draft.speed_car)}</span><span class="speed-unit">${esc(t("kmh"))}</span><span class="speed-cap">${esc(t("cap", { v: CAP_CAR }))}</span></div>
+        <div class="speed"><span class="speed-label">${esc(t("heavy"))}</span><span class="speed-num">${esc(draft.speed_heavy)}</span><span class="speed-unit">${esc(t("kmh"))}</span><span class="speed-cap">${esc(t("cap", { v: CAP_HEAVY }))}</span></div>
       </div>
       <p class="reason-line">${esc(reasonLine(draft.speed_car, draft.visibility_assumed_m || 50))} ${esc(
         t("reason_line_vis", { vis: draft.visibility_assumed_m || 50 })
       )}</p>${draftNote}
-      <h3>${esc(t("sign_preview"))}</h3>
+      <h4>${esc(t("sign_preview"))}</h4>
       ${signHtml(draft.sign || signFor("SPEED", s, draft.speed_car))}`
     : `<p class="muted">${esc(t("no_draft"))}</p>`;
 
   box.innerHTML = `
     <div class="sel-head">${levelBadge(level, cur ? cur.p : undefined)}
       <span class="small muted">${cur ? `${esc(t("run_" + cur.run))} · ${esc(istDateTime(cur.issued_at))}` : ""}</span></div>
-    <p class="sel-hist">${runs.length ? historyText(runs) : ""}</p>
+    <p class="sel-hist">${runs.length > 1 ? historyText(runs) : ""}</p>
     <div class="tags">${stretchTags(st, cur)}</div>
-    <h3>${esc(t("reasons"))}</h3>
-    ${reasonsHtml}
-    <h3>${esc(t("draft"))}</h3>
-    ${draftHtml}`;
+    <div class="sel-grid">
+      <div><h3>${esc(t("reasons"))}</h3>${reasonsHtml}</div>
+      <div><h3>${esc(t("draft"))}</h3>${draftHtml}</div>
+    </div>`;
 }
 
 // ---------- proposals ----------
@@ -266,8 +266,8 @@ function speedsBlock(p) {
     return `<p class="big-action">${p.mode === "SENSOR_CHECK" ? esc(t("mode_SENSOR_CHECK")) : "STOP / CONVOY"}</p>`;
   }
   return `<div class="speeds">
-    <div class="speed"><span class="speed-label">${esc(t("cars"))}</span><span class="speed-num">${esc(p.speed_car)}</span><span class="speed-unit">${esc(t("kmh"))}</span><span class="speed-cap">cap ${esc(p.seasonal_cap_car ?? CAP_CAR)}</span></div>
-    <div class="speed"><span class="speed-label">${esc(t("heavy"))}</span><span class="speed-num">${esc(p.speed_heavy)}</span><span class="speed-unit">${esc(t("kmh"))}</span><span class="speed-cap">cap ${esc(p.seasonal_cap_heavy ?? CAP_HEAVY)}</span></div>
+    <div class="speed"><span class="speed-label">${esc(t("cars"))}</span><span class="speed-num">${esc(p.speed_car)}</span><span class="speed-unit">${esc(t("kmh"))}</span><span class="speed-cap">${esc(t("cap", { v: p.seasonal_cap_car ?? CAP_CAR }))}</span></div>
+    <div class="speed"><span class="speed-label">${esc(t("heavy"))}</span><span class="speed-num">${esc(p.speed_heavy)}</span><span class="speed-unit">${esc(t("kmh"))}</span><span class="speed-cap">${esc(t("cap", { v: p.seasonal_cap_heavy ?? CAP_HEAVY }))}</span></div>
   </div>`;
 }
 
@@ -296,7 +296,7 @@ function audioButton(p) {
   if (!p.audio_url || (p.sign && p.sign.generated_by === "officer")) return "";
   const on = playingId === p.proposal_id;
   return `<div class="btn-row"><button type="button" class="btn btn-small" data-audio="${esc(p.proposal_id)}" aria-pressed="${on}">${
-    on ? `■ ${esc(t("audio_stop"))}` : `▶ ${esc(t("audio_play"))}`
+    on ? `${icon("stop")}${esc(t("audio_stop"))}` : `${icon("play")}${esc(t("audio_play"))}`
   }</button></div>`;
 }
 
@@ -359,9 +359,9 @@ function proposalCard(p) {
         </div>
       </form>`
     : `<div class="btn-row decision-row">
-        <button type="button" class="btn btn-approve" data-decide="approve" data-id="${esc(p.proposal_id)}">✓ ${esc(t("approve"))}</button>
-        <button type="button" class="btn" data-decide="edit" data-id="${esc(p.proposal_id)}">✎ ${esc(t("edit_approve"))}</button>
-        <button type="button" class="btn btn-reject" data-decide="reject" data-id="${esc(p.proposal_id)}">✕ ${esc(t("reject"))}</button>
+        <button type="button" class="btn btn-approve" data-decide="approve" data-id="${esc(p.proposal_id)}">${icon("check")}${esc(t("approve"))}</button>
+        <button type="button" class="btn" data-decide="edit" data-id="${esc(p.proposal_id)}">${icon("edit")}${esc(t("edit_approve"))}</button>
+        <button type="button" class="btn btn-reject" data-decide="reject" data-id="${esc(p.proposal_id)}">${icon("close")}${esc(t("reject"))}</button>
       </div>
       <p class="form-error" role="alert" data-card-error="${esc(p.proposal_id)}"></p>`;
   const isNew = !state.knownPending.has(p.proposal_id);
@@ -403,7 +403,7 @@ function renderProposals() {
   $("proposals").innerHTML = pending.length
     ? pending.map(proposalCard).join("")
     : `<p class="muted">${esc(t("proposals_none"))}</p>`;
-  $("decided").innerHTML = decided.length ? `<ul class="decided-list">${decided.map(decidedItem).join("")}</ul>` : `<p class="muted small">–</p>`;
+  $("decided").innerHTML = decided.length ? `<ul class="decided-list">${decided.map(decidedItem).join("")}</ul>` : `<p class="muted">${esc(t("decided_none"))}</p>`;
 
   // Announce proposals that are new since the last render.
   const newOnes = pending.filter((p) => !state.knownPending.has(p.proposal_id));
@@ -432,21 +432,19 @@ function renderAudit() {
         .slice(0, 30)
         .map(
           (e) => `<li><span class="audit-time">${esc(istTime(e.time))}</span>
-          <span class="audit-type type-${esc(e.type)}">${esc(e.type)}</span>
-          ${e.simulated ? `<span class="tag tag-sim">${esc(t("simulated"))}</span>` : ""}
-          <span>${esc(e.actor || "")}${e.stretch_id ? ` · ${esc(pick(stretchById(e.stretch_id), "name"))}` : ""}</span>
+          <span class="audit-type type-${esc(e.type)}">${esc(auditType(e.type))}</span>
+          <span>${e.simulated ? `<span class="tag tag-sim">${esc(t("simulated"))}</span>` : ""} ${esc(e.actor === "system" ? t("actor_system") : e.actor || "")}${e.stretch_id ? ` · ${esc(pick(stretchById(e.stretch_id), "name"))}` : ""}</span>
           <span class="muted">${esc(auditDetail(e))}</span></li>`
         )
         .join("")
-    : `<li class="muted">${esc(t("audit_none"))}</li>`;
+    : `<li class="muted audit-empty">${esc(t("audit_none"))}</li>`;
 }
 
 function renderFooter() {
   const parts = [];
-  if (state.plan && state.plan.generated_at) parts.push(`Plan generated ${istDateTime(state.plan.generated_at)}`);
-  parts.push(state.live ? `API ${config.apiUrl}` : state.sample ? "data/replays.sample.json (SAMPLE)" : "data/replays.json");
-  parts.push("Times in IST");
-  $("footer-info").textContent = parts.join(" · ");
+  if (state.plan && state.plan.generated_at) parts.push(t("plan_generated", { time: istDateTime(state.plan.generated_at) }));
+  parts.push(t("times_ist"));
+  $("footer-info").textContent = parts.join(" ");
 }
 
 function renderAll() {

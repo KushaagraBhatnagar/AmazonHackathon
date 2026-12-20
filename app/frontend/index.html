@@ -3,87 +3,118 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0d2847">
   <title>Kohra Desk · Control room</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111'/%3E%3Crect x='2' y='6' width='12' height='4' fill='%23ffb000'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='4' fill='%23143a66'/%3E%3Cpath d='M19 8h10l9 32H10z' fill='%23fff'/%3E%3Cpath d='M6 20h36M6 28h36' stroke='%23ffb424' stroke-width='3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/styles.css">
   <script src="config.example.js"></script>
   <script src="config.js"></script>
+  <script type="module" src="js/page.js"></script>
   <script type="module" src="js/control.js"></script>
 </head>
 <body class="page-control">
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <div>
-        <h1 data-i18n="app_title">Kohra Desk</h1>
-        <p class="brand-sub" data-i18n="app_sub">Yamuna Expressway fog control room</p>
+  <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+  <div class="utility">
+    <div class="inner">
+      <p data-i18n="prototype_note">Hackathon prototype. Not an official government website.</p>
+      <div class="utility-tools">
+        <div role="group" data-i18n-attr="aria-label:text_size" aria-label="Text size">
+          <button type="button" data-textsize="small" data-i18n-attr="aria-label:text_small">A−</button><button type="button" data-textsize="normal" data-i18n-attr="aria-label:text_normal">A</button><button type="button" data-textsize="large" data-i18n-attr="aria-label:text_large">A+</button>
+        </div>
+        <button type="button" id="lang" data-i18n="lang_toggle" data-i18n-attr="aria-label:lang_toggle_label">हिंदी</button>
       </div>
     </div>
-    <nav class="nav" aria-label="Pages">
+  </div>
+  <header class="masthead">
+    <div class="inner">
+      <a class="brand" href="index.html">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="4" fill="#143a66"/><path d="M19 11h10l9 29H10z" fill="#fff"/><path d="M24 14v5M24 23v6M24 33v7" stroke="#143a66" stroke-width="2.5"/><path d="M6 19h36M6 26h36" stroke="#143a66" stroke-width="3"/><path d="M8 19h32M8 26h32" stroke="#ffb424" stroke-width="2"/></svg>
+        <span><span class="brand-name" data-i18n="app_title">Kohra Desk</span><br><span class="brand-sub" data-i18n="app_sub">Yamuna Expressway fog control room</span></span>
+      </a>
+      <div id="auth-area" class="auth-area"></div>
+    </div>
+  </header>
+  <nav class="nav" data-i18n-attr="aria-label:nav_label" aria-label="Pages">
+    <div class="inner">
       <a href="index.html" aria-current="page" data-i18n="nav_control">Control room</a>
       <a href="patrol.html" data-i18n="nav_patrol">Patrol report</a>
       <a href="scorecard.html" data-i18n="nav_scorecard">Scorecard</a>
-    </nav>
-    <div class="status-strip">
-      <div class="stat"><span class="stat-label" data-i18n="night_of">Night of</span><strong id="night">–</strong></div>
-      <div class="stat"><span class="stat-label" data-i18n="runs">Runs</span><span id="runs" class="runs"></span></div>
-      <div class="stat"><span class="stat-label" data-i18n="feed">Airport feed</span><span id="feed"></span></div>
-      <span id="mode-badge" class="badge"></span>
-      <div id="auth-area" class="auth-area"></div>
-      <button type="button" id="lang" class="btn btn-small" data-i18n="lang_toggle" data-i18n-attr="aria-label:lang_toggle_label">हिंदी</button>
     </div>
-  </header>
+  </nav>
 
-  <p class="rule-banner" role="note"><span aria-hidden="true">⚖</span> <span data-i18n="rule_banner"></span></p>
-  <p id="sample-banner" class="sample-banner" hidden data-i18n="sample_banner"></p>
+  <div class="status">
+    <dl class="inner">
+      <div><dt data-i18n="night_of">Night of</dt><dd id="night">–</dd></div>
+      <div><dt data-i18n="runs">Forecast runs</dt><dd id="runs" class="runs"></dd></div>
+      <div><dt data-i18n="feed">Airport reports</dt><dd id="feed"></dd></div>
+      <div><dt data-i18n="mode_label">Data</dt><dd><span id="mode-badge" class="badge"></span></dd></div>
+    </dl>
+  </div>
 
-  <section id="replay-bar" class="replay-bar" aria-label="Replay controls">
-    <label class="inline-field"><span data-i18n="replay">Replay night</span>
-      <select id="replay-select"></select>
-    </label>
-    <div class="step-group" role="group" aria-labelledby="step-label">
-      <span id="step-label" data-i18n="step_label">Show run</span>
-      <button type="button" class="btn btn-small step-btn" data-step="1800">18:00</button>
-      <button type="button" class="btn btn-small step-btn" data-step="2200">22:00</button>
-      <button type="button" class="btn btn-small step-btn" data-step="0000">00:00</button>
-      <button type="button" class="btn btn-small btn-primary" id="step-play" data-i18n="step_play">Step through runs</button>
-    </div>
-    <button type="button" class="btn btn-small" id="reset" data-i18n="reset">Clear simulated reports</button>
-    <p id="story" class="story"></p>
-  </section>
+  <div class="inner">
+    <h1 class="visually-hidden" data-i18n="nav_control">Control room</h1>
+    <p id="sample-banner" class="sample-banner" hidden data-i18n="sample_banner"></p>
+    <p class="rule-banner" role="note"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5v.01"/></svg><span data-i18n="rule_banner"></span></p>
 
-  <main id="main" class="layout">
-    <section class="panel panel-corridor" aria-labelledby="corridor-h">
-      <h2 id="corridor-h" data-i18n="corridor_title">Corridor, km 0 to 165</h2>
-      <div id="corridor"></div>
-    </section>
-
-    <section class="panel panel-plan" aria-labelledby="plan-h">
-      <h2 id="plan-h" data-i18n="plan_title">Tonight's fog plan</h2>
-      <div id="plan" aria-busy="true"><p class="muted" data-i18n="loading">Loading…</p></div>
-    </section>
-
-    <section class="panel panel-selected" aria-labelledby="selected-h">
-      <h2 id="selected-h"><span data-i18n="selected_title">Selected stretch</span>: <span id="selected-name"></span></h2>
-      <div id="selected"></div>
-    </section>
-
-    <section class="panel panel-proposals" aria-labelledby="proposals-h">
-      <h2 id="proposals-h" data-i18n="proposals_title">Pending proposals</h2>
-      <div id="simulate-area"></div>
-      <label class="field officer-field"><span data-i18n="officer">Officer name</span>
-        <input id="officer" autocomplete="name" placeholder="Name">
+    <section id="replay-bar" class="replay-bar" data-i18n-attr="aria-label:replay" aria-label="Night shown">
+      <label class="inline-field"><span data-i18n="replay">Night shown</span>
+        <select id="replay-select"></select>
       </label>
-      <div id="proposals"></div>
-      <div id="announcer" class="visually-hidden" aria-live="assertive" aria-atomic="true"></div>
-      <h3 data-i18n="recent_title">Recent decisions</h3>
-      <div id="decided"></div>
-      <h3 data-i18n="audit_title">Audit log</h3>
-      <ol id="audit" class="audit"></ol>
+      <div class="step-group" id="step-group" role="group" aria-labelledby="step-label">
+        <span id="step-label" data-i18n="step_label">Show run</span>
+        <button type="button" class="btn btn-small step-btn" data-step="1800">18:00</button>
+        <button type="button" class="btn btn-small step-btn" data-step="2200">22:00</button>
+        <button type="button" class="btn btn-small step-btn" data-step="0000">00:00</button>
+        <button type="button" class="btn btn-small" id="step-play" data-i18n="step_play">Step through runs</button>
+      </div>
+      <button type="button" class="btn btn-small" id="reset" data-i18n="reset">Clear simulated reports</button>
+      <p id="story" class="story"></p>
     </section>
-  </main>
-  <footer class="footer"><span id="footer-info" class="small muted"></span></footer>
+
+    <main id="main" class="layout">
+      <div class="col">
+        <section class="panel panel-corridor" aria-labelledby="corridor-h">
+          <h2 id="corridor-h" data-i18n="corridor_title">Corridor, km 0 to 165</h2>
+          <div id="corridor"></div>
+        </section>
+        <section class="panel panel-plan" aria-labelledby="plan-h">
+          <h2 id="plan-h" data-i18n="plan_title">Fog plan for the night</h2>
+          <div id="plan" aria-busy="true"><p class="muted" data-i18n="loading">Loading…</p></div>
+        </section>
+        <section class="panel panel-selected" aria-labelledby="selected-name">
+          <h2 id="selected-name"></h2>
+          <div id="selected"></div>
+        </section>
+      </div>
+      <div class="col">
+        <section class="panel panel-proposals" aria-labelledby="proposals-h">
+          <h2 id="proposals-h" data-i18n="proposals_title">Waiting for approval</h2>
+          <div id="simulate-area"></div>
+          <label class="field officer-field"><span data-i18n="officer">Officer name</span>
+            <input id="officer" autocomplete="name">
+          </label>
+          <div id="proposals"></div>
+          <div id="announcer" class="visually-hidden" aria-live="assertive" aria-atomic="true"></div>
+        </section>
+        <section class="panel panel-decisions" aria-labelledby="recent-h">
+          <h2 id="recent-h" data-i18n="recent_title">Recent decisions</h2>
+          <div id="decided"></div>
+        </section>
+      </div>
+      <section class="panel panel-audit" aria-labelledby="audit-h">
+        <h2 id="audit-h" data-i18n="audit_title">Audit log</h2>
+        <ol id="audit" class="audit"></ol>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="inner">
+      <p data-i18n="footer_sources">Airport reports: aviationweather.gov and Iowa Environmental Mesonet. Weather forecast: Open-Meteo.</p>
+      <p data-i18n="footer_note">Built by Team SoftCorner for Winter Hacks 2026. Not affiliated with any road authority or government body.</p>
+      <p id="footer-info" class="muted"></p>
+    </div>
+  </footer>
 </body>
 </html>
